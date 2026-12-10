@@ -230,14 +230,50 @@
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
 
-      /* ---------- abas ---------- */
-      .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
-      .tabs button {
-        min-height: 42px; padding: 8px 18px; border-radius: 999px; cursor: pointer;
-        border: 1.5px solid var(--line); background: var(--card-bg); color: var(--ink-2);
-        font: inherit; font-size: 14.5px; font-weight: 700;
+      /* ---------- abas principais (admin) ---------- */
+      .tabs {
+        display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap;
+        background: var(--card-bg); border: 1px solid var(--line); border-radius: 14px;
+        padding: 6px; box-shadow: var(--shadow);
       }
-      .tabs button[aria-selected="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+      .tabs button {
+        flex: 1 1 auto; min-height: 44px; padding: 9px 16px; border-radius: 10px; cursor: pointer;
+        border: none; background: transparent; color: var(--ink-2);
+        font: inherit; font-size: 14.5px; font-weight: 700; white-space: nowrap;
+      }
+      .tabs button[aria-selected="true"] { background: var(--navy); color: #fff; }
+      .tabs button .tab-badge {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-width: 22px; height: 22px; padding: 0 6px; margin-left: 6px; border-radius: 999px;
+        background: var(--gold); color: var(--navy-deep); font-size: 12px; font-weight: 800; vertical-align: 1px;
+      }
+      .tabs button[aria-selected="true"] .tab-badge { background: var(--gold); }
+
+      /* ---------- abas do revendedor ---------- */
+      .subtabs {
+        display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap;
+        background: var(--card-bg); border: 1px solid var(--line); border-radius: 14px;
+        padding: 6px; box-shadow: var(--shadow);
+        position: sticky; top: 10px; z-index: 20;
+      }
+      .subtabs button {
+        flex: 1 1 130px; min-height: 46px; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+        border: none; background: transparent; color: var(--ink-2);
+        font: inherit; font-size: 14.5px; font-weight: 700; line-height: 1.2;
+      }
+      .subtabs button small { display: block; font-size: 11.5px; font-weight: 600; color: var(--ink-3); margin-top: 2px; }
+      .subtabs button[aria-selected="true"] { background: var(--navy); color: #fff; }
+      .subtabs button[aria-selected="true"] small { color: #c6d2f2; }
+      .subtabs button .tab-badge {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-width: 22px; height: 22px; padding: 0 6px; margin-left: 5px; border-radius: 999px;
+        background: var(--gold); color: var(--navy-deep); font-size: 12px; font-weight: 800; vertical-align: 1px;
+      }
+      @media (max-width: 560px) {
+        .subtabs { top: 6px; }
+        .subtabs button { flex-basis: 100px; font-size: 13.5px; padding: 9px 8px; }
+        .tabs button { flex-basis: calc(50% - 6px); }
+      }
 
       /* ---------- modal de confirmação ---------- */
       .modal-veil {
@@ -356,10 +392,10 @@
 
       <!-- ============ ÁREA LOGADA ============ -->
       <section id="view-app" class="hidden">
-        <nav class="tabs hidden" id="tabs">
+        <nav class="tabs hidden" id="tabs" aria-label="Áreas do painel">
           <button type="button" id="tabReseller" aria-selected="true">Meu painel</button>
-          <button type="button" id="tabPedidos" aria-selected="false">Pedidos</button>
-          <button type="button" id="tabAdmin" aria-selected="false">Revendedores</button>
+          <button type="button" id="tabPedidos" aria-selected="false">Pedidos<span class="tab-badge hidden" id="badgePedidos"></span></button>
+          <button type="button" id="tabAdmin" aria-selected="false">Revendedores<span class="tab-badge hidden" id="badgeResellers"></span></button>
         </nav>
 
         <!-- ===== PAINEL DO REVENDEDOR ===== -->
@@ -370,10 +406,17 @@
             você não consegue gerenciar a sua marca nem os seus MACs, e os aparelhos cadastrados não entram no app.
           </div>
 
-          <div class="card">
-            <h2>Minha marca no app</h2>
-            <p class="sub">A marca (nome, tema e logo) é o que o app mostra para os seus clientes. Ela vale para todos os seus aparelhos ativados por MAC.</p>
+          <nav class="subtabs" id="resellerTabs" aria-label="Seções do meu painel">
+            <button type="button" data-sub="marca" aria-selected="true">Minha Marca<small>Nome, logo e banner</small></button>
+            <button type="button" data-sub="tema" aria-selected="false">Tema e Cores<small>Visual do app</small></button>
+            <button type="button" data-sub="macs" aria-selected="false">Aparelhos<span class="tab-badge hidden" id="badgeMacs"></span><small>MACs e listas M3U</small></button>
+          </nav>
+
+          <div class="card" id="cardMarca">
             <form id="formPanel" novalidate>
+              <div id="subMarca">
+              <h2>Minha marca no app</h2>
+              <p class="sub">Nome, logo e banner são o que o app mostra para os seus clientes. Vale para todos os seus aparelhos ativados por MAC.</p>
               <div class="grid2">
                 <label class="f"><span>Seu nome</span>
                   <input type="text" id="fName" autocomplete="name" />
@@ -399,6 +442,16 @@
                 <input type="text" id="fBannerTitle" maxlength="60" placeholder="Ex: Filme em destaque" />
               </label>
 
+              <div class="msg" id="panelMsg" role="status"></div>
+              <div class="btnrow">
+                <button class="btn gold" type="submit">Salvar marca</button>
+                <button class="btn ghost" type="button" id="goTemaBtn">Ir para Tema e Cores →</button>
+              </div>
+              </div><!-- /subMarca -->
+
+              <div id="subTema" class="hidden">
+              <h2>Tema e cores do app</h2>
+              <p class="sub">Escolha um tema pronto ou personalize cada cor. A pré-visualização mostra como o app vai ficar para os seus clientes.</p>
               <label class="f" style="margin-top: 6px;"><span>Tema do app</span></label>
               <div class="swatches" id="themeSwatches" role="group" aria-label="Escolher tema">
                 <button type="button" class="swatch" data-theme="norte-tv"><span class="dot" style="background:#d4a017"></span>Norte TV</button>
@@ -419,14 +472,16 @@
 
               <div class="preview" id="themePreview" aria-hidden="true"></div>
 
-              <div class="msg" id="panelMsg" role="status"></div>
+              <div class="msg" id="panelMsgTema" role="status"></div>
               <div class="btnrow">
-                <button class="btn gold" id="btnSavePanel" type="submit">Salvar marca</button>
+                <button class="btn gold" id="btnSavePanel" type="submit">Salvar tema</button>
+                <button class="btn ghost" type="button" id="goMacsBtn">Ir para Aparelhos →</button>
               </div>
+              </div><!-- /subTema -->
             </form>
           </div>
 
-          <div class="card">
+          <div class="card hidden" id="cardMacs">
             <div class="sec-head"><h2>Aparelhos por MAC</h2><span class="count" id="macsCount"></span></div>
             <p class="sub">O app mostra o MAC na tela do aparelho. Cadastre o MAC aqui com a URL da lista M3U e o app carrega essa lista nesse aparelho.</p>
             <div class="newbox">
@@ -454,13 +509,17 @@
 
         <!-- ===== ADMIN: PEDIDOS ===== -->
         <div id="panePedidos" class="hidden">
-          <div class="card">
+          <nav class="subtabs" id="pedidosTabs" aria-label="Seções de pedidos">
+            <button type="button" data-pedido-tab="pendentes" aria-selected="true">Pendentes<small>Aguardando aprovação</small></button>
+            <button type="button" data-pedido-tab="historico" aria-selected="false">Histórico<small>Aprovados e rejeitados</small></button>
+          </nav>
+          <div class="card" id="cardPedidosPendentes">
             <div class="sec-head"><h2>Pedidos de cadastro</h2><span class="count" id="pedidosCount"></span></div>
             <p class="sub">Quem cria conta no painel entra aqui como pedido pendente. Ao aprovar, a pessoa vira revendedora de IPTV e já consegue entrar no painel dela.</p>
             <div class="msg" id="pedidosMsg" role="status"></div>
             <div id="pedidosList"><div class="loading">Carregando pedidos…</div></div>
           </div>
-          <div class="card">
+          <div class="card hidden" id="cardPedidosHistorico">
             <h2>Pedidos já decididos</h2>
             <p class="sub">Histórico dos pedidos aprovados e rejeitados.</p>
             <div id="pedidosDoneList"><div class="empty">Nenhum pedido decidido ainda.</div></div>
@@ -673,6 +732,43 @@
       $("tabReseller").addEventListener("click", function () { setPane("reseller"); });
       $("tabPedidos").addEventListener("click", function () { setPane("pedidos"); loadPedidos(); });
       $("tabAdmin").addEventListener("click", function () { setPane("admin"); loadAdmin(); });
+
+      // ---------- abas internas: Marca | Tema | Aparelhos ----------
+      function setSubPane(which) {
+        document.querySelectorAll("#resellerTabs button[data-sub]").forEach(function (b) {
+          b.setAttribute("aria-selected", b.getAttribute("data-sub") === which ? "true" : "false");
+        });
+        if (which === "macs") {
+          hide($("cardMarca")); show($("cardMacs"));
+        } else if (which === "tema") {
+          show($("cardMarca")); hide($("cardMacs"));
+          hide($("subMarca")); show($("subTema"));
+          if (typeof renderPreview === "function") { try { renderPreview(); } catch (e) {} }
+        } else {
+          show($("cardMarca")); hide($("cardMacs"));
+          show($("subMarca")); hide($("subTema"));
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      document.querySelectorAll("#resellerTabs button[data-sub]").forEach(function (b) {
+        b.addEventListener("click", function () { setSubPane(b.getAttribute("data-sub")); });
+      });
+      var goTemaBtn = $("goTemaBtn");
+      if (goTemaBtn) goTemaBtn.addEventListener("click", function () { setSubPane("tema"); });
+      var goMacsBtn = $("goMacsBtn");
+      if (goMacsBtn) goMacsBtn.addEventListener("click", function () { setSubPane("macs"); });
+
+      // ---------- abas internas de Pedidos: Pendentes | Histórico ----------
+      function setPedidosTab(which) {
+        document.querySelectorAll("#pedidosTabs button[data-pedido-tab]").forEach(function (b) {
+          b.setAttribute("aria-selected", b.getAttribute("data-pedido-tab") === which ? "true" : "false");
+        });
+        if (which === "historico") { hide($("cardPedidosPendentes")); show($("cardPedidosHistorico")); }
+        else { show($("cardPedidosPendentes")); hide($("cardPedidosHistorico")); }
+      }
+      document.querySelectorAll("#pedidosTabs button[data-pedido-tab]").forEach(function (b) {
+        b.addEventListener("click", function () { setPedidosTab(b.getAttribute("data-pedido-tab")); });
+      });
 
       // ---------- sessão / roteamento ----------
       function route(user) {
@@ -909,11 +1005,13 @@
         var blocked = !!(state.me && state.me.blocked);
         $("blockedBanner").classList.toggle("hidden", !blocked);
         $("paneReseller").querySelectorAll("input, select, button").forEach(function (el) {
+          if (el.closest && el.closest("#resellerTabs")) { el.disabled = false; return; }
           el.disabled = blocked;
         });
       }
 
       function initResellerPane() {
+        setSubPane("marca");
         var me = state.me;
         $("fName").value = me.name || "";
         $("fWhatsapp").value = me.whatsapp || "";
@@ -929,12 +1027,16 @@
         loadMacs();
       }
 
+      function setPanelMsg(text, kind) {
+        setMsg("panelMsg", text, kind);
+        setMsg("panelMsgTema", text, kind);
+      }
       $("formPanel").addEventListener("submit", function (e) {
         e.preventDefault();
-        setMsg("panelMsg", "");
-        if (state.me && state.me.blocked) { setMsg("panelMsg", "Seu acesso está bloqueado, fale com o Norte TV."); return; }
+        setPanelMsg("");
+        if (state.me && state.me.blocked) { setPanelMsg("Seu acesso está bloqueado, fale com o Norte TV."); return; }
         var appName = $("fAppName").value.trim();
-        if (!appName) { setMsg("panelMsg", "O nome da marca não pode ficar vazio."); return; }
+        if (!appName) { setPanelMsg("O nome da marca não pode ficar vazio."); setSubPane("marca"); return; }
         // O revendedor nunca muda o próprio "blocked" — ele nem entra no envio.
         var payload = {
           name: $("fName").value.trim() || null,
@@ -947,13 +1049,16 @@
           theme_colors: state.themeId === "custom" ? readColors() : null
         };
         var btn = $("btnSavePanel");
-        btn.disabled = true; btn.textContent = "Salvando…";
+        var allSaveBtns = $("formPanel").querySelectorAll('button[type="submit"]');
+        allSaveBtns.forEach(function (b) { b.disabled = true; });
+        if (btn) btn.textContent = "Salvando…";
         sb.from("iptv_resellers").update(payload).eq("user_id", state.user.id).then(function (res) {
-          btn.disabled = false; btn.textContent = "Salvar marca";
-          if (res.error) { setMsg("panelMsg", friendlyError(res.error)); return; }
+          allSaveBtns.forEach(function (b) { b.disabled = false; });
+          if (btn) btn.textContent = "Salvar tema";
+          if (res.error) { setPanelMsg(friendlyError(res.error)); return; }
           Object.keys(payload).forEach(function (k) { state.me[k] = payload[k]; });
-          setMsg("panelMsg", "Marca salva. A marca nova aparece para os seus clientes no próximo login deles no app.", "ok");
-          toast("Marca salva");
+          setPanelMsg("Salvo! As mudanças aparecem para os seus clientes no próximo login deles no app.", "ok");
+          toast("Salvo");
         });
       });
 
@@ -972,6 +1077,8 @@
           return !q || normalizeMac(m.mac).indexOf(normalizeMac(q)) !== -1 || (m.label || "").toLowerCase().indexOf(q) !== -1;
         });
         $("macsCount").textContent = state.macs.length ? "(" + state.macs.length + ")" : "";
+        var badgeMacs = $("badgeMacs");
+        if (badgeMacs) { badgeMacs.textContent = state.macs.length || ""; badgeMacs.classList.toggle("hidden", !state.macs.length); }
         if (!list.length) {
           $("macsList").innerHTML = '<div class="empty">' + (state.macs.length ? "Nenhum MAC encontrado com essa busca." : "Nenhum MAC cadastrado ainda. Use o formulário acima para adicionar o primeiro.") + '</div>';
           return;
@@ -1087,6 +1194,8 @@
         var pendentes = state.pedidos.filter(function (p) { return p.status === "pendente"; });
         var decididos = state.pedidos.filter(function (p) { return p.status !== "pendente"; });
         $("pedidosCount").textContent = pendentes.length ? "(" + pendentes.length + " pendente" + (pendentes.length > 1 ? "s" : "") + ")" : "";
+        var bp = $("badgePedidos");
+        if (bp) { bp.textContent = pendentes.length || ""; bp.classList.toggle("hidden", !pendentes.length); }
         if (!pendentes.length) {
           $("pedidosList").innerHTML = '<div class="empty">Nenhum pedido aguardando aprovação no momento.</div>';
         } else {
@@ -1173,6 +1282,8 @@
       }
       function renderResellers() {
         $("resellersCount").textContent = state.resellers.length ? "(" + state.resellers.length + ")" : "";
+        var br = $("badgeResellers");
+        if (br) { br.textContent = state.resellers.length || ""; br.classList.toggle("hidden", !state.resellers.length); }
         if (!state.resellers.length) {
           $("resellersList").innerHTML = '<div class="empty">Nenhum revendedor de IPTV ainda. Aprove o primeiro pedido na aba Pedidos.</div>';
           return;

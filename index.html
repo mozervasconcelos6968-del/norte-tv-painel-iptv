@@ -527,18 +527,6 @@
             </div>
 
             <div class="newbox">
-              <h3>DNS do seu painel Xtream</h3>
-              <p class="sub hidden" id="dnsSingleHint" style="margin-bottom: 10px;">DNS padrão: usada pelos clientes que não têm uma DNS escolhida em “Minhas DNS”.</p>
-              <form id="formDns" novalidate>
-                <label class="f"><span>DNS <span class="hint">(endereço do seu painel, ex.: http://seupainel.com:8080)</span></span>
-                  <input type="url" id="fDns" class="mono" autocomplete="off" placeholder="http://seupainel.com:8080" />
-                </label>
-                <div class="msg" id="dnsMsg" role="status"></div>
-                <button class="btn" id="btnSaveDns" type="submit">Salvar DNS</button>
-              </form>
-            </div>
-
-            <div class="newbox">
               <h3 id="clientFormTitle">Novo cliente</h3>
               <form id="formClient" novalidate>
                 <label class="f"><span>Nome do cliente</span>
@@ -1143,7 +1131,6 @@
         if (me.logo_url) { $("logoImg").src = me.logo_url; show($("logoPrev")); } else { hide($("logoPrev")); }
         buildColorGrid();
         setTheme(me.theme_id || "norte-tv", me.theme_colors || null);
-        $("fDns").value = me.dns || "";
         applyBlockedState();
         loadDns();
         loadClients();
@@ -1182,23 +1169,6 @@
         });
       });
 
-      // ---------- DNS do painel Xtream ----------
-      $("formDns").addEventListener("submit", function (e) {
-        e.preventDefault();
-        setMsg("dnsMsg", "");
-        if (state.me && state.me.blocked) { setMsg("dnsMsg", "Seu acesso está bloqueado, fale com o Norte TV."); return; }
-        var dns = $("fDns").value.trim();
-        var btn = $("btnSaveDns");
-        btn.disabled = true; btn.textContent = "Salvando…";
-        sb.from("iptv_resellers").update({ dns: dns || null }).eq("user_id", state.user.id).then(function (res) {
-          btn.disabled = false; btn.textContent = "Salvar DNS";
-          if (res.error) { setMsg("dnsMsg", friendlyError(res.error)); return; }
-          if (state.me) state.me.dns = dns || null;
-          setMsg("dnsMsg", dns ? "DNS salva! Os seus clientes entram no app com login e senha usando essa DNS." : "DNS removida.", "ok");
-          toast("DNS salva");
-        });
-      });
-
       // =====================================================
       // MINHAS DNS (multi-DNS, migração v4 — até 5 por revendedor)
       // Sem a v4 no servidor, a tabela iptv_dns não existe: o painel
@@ -1219,7 +1189,7 @@
               // esconde a seção nova e mantém só a DNS única da v6.
               state.multiDns = false;
               state.dnsList = [];
-              hide($("dnsList")); hide($("formDnsItem")); hide($("dnsSingleHint"));
+              hide($("dnsList")); hide($("formDnsItem"));
               if (dnsTableMissing(res.error)) {
                 setMsg("dnsWarn", "A atualização multi-DNS ainda não foi aplicada no servidor — suas DNS atuais continuam valendo.", "ok");
               } else {
@@ -1230,11 +1200,12 @@
             }
             state.multiDns = true;
             state.dnsList = res.data || [];
-            show($("dnsList")); show($("formDnsItem")); show($("dnsSingleHint"));
+            show($("dnsList")); show($("formDnsItem"));
             setMsg("dnsWarn", "");
             renderDns();
             renderDnsOptions();
             renderClients();
+            backfillClientDns();
           });
       }
       function renderDns() {
@@ -1346,12 +1317,36 @@
       }
 
       // ---------- Clientes (login + senha) ----------
+      // Backfill v10: nenhum cliente fica sem DNS ligada. Clientes
+      // antigos com dns_id null passam a usar a primeira DNS da lista
+      // ("Painel principal") — o endereço da DNS pode mudar e a edição
+      // é por id, então todos os clientes daquela DNS acompanham a
+      // mudança. O fallback do servidor continua existindo, mas o
+      // painel não deixa mais ninguém depender dele. Silencioso: em
+      // erro, mantém o fallback e tenta de novo no próximo carregamento.
+      var dnsBackfillRunning = {};
+      function backfillClientDns() {
+        if (!state.multiDns || !state.dnsList.length || !state.clients.length) return;
+        var first = state.dnsList[0].id;
+        state.clients.forEach(function (c) {
+          if (c.dns_id || dnsBackfillRunning[c.id]) return;
+          dnsBackfillRunning[c.id] = true;
+          sb.from("iptv_clients").update({ dns_id: first }).eq("id", c.id).is("dns_id", null)
+            .then(function (res) {
+              delete dnsBackfillRunning[c.id];
+              if (res.error) return;
+              c.dns_id = first;
+              renderClients();
+            });
+        });
+      }
       function loadClients() {
         sb.from("iptv_clients").select("*").eq("reseller_id", state.user.id).order("created_at", { ascending: false })
           .then(function (res) {
             if (res.error) { $("clientsList").innerHTML = '<div class="empty">' + esc(friendlyError(res.error)) + '</div>'; return; }
             state.clients = res.data || [];
             renderClients();
+            backfillClientDns();
           });
       }
       function renderClients() {
@@ -1420,7 +1415,7 @@
         $("cPass").value = c.senha || "";
         if (state.multiDns) {
           renderDnsOptions();
-          $("cDns").value = c.dns_id || (state.dnsList.length === 1 ? state.dnsList[0].id : "");
+          $("cDns").value = c.dns_id || (state.dnsList.length ? state.dnsList[0].id : "");
         }
         $("btnAddClient").textContent = "Salvar alterações";
         show($("btnCancelClientEdit"));
@@ -1452,7 +1447,9 @@
           login: login,
           senha: senha
         };
-        if (state.multiDns) payload.dns_id = $("cDns").value || null;
+        // Sem DNS escolhida no seletor, o cliente nasce ligado à
+        // primeira DNS da lista ("Painel principal") em vez de null.
+        if (state.multiDns) payload.dns_id = $("cDns").value || (state.dnsList.length ? state.dnsList[0].id : null);
         var btn = $("btnAddClient");
         btn.disabled = true; btn.textContent = "Salvando…";
         var editing = !!state.editingClientId;

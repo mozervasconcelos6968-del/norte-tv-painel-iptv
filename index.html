@@ -465,10 +465,33 @@
 
           <div class="card hidden" id="cardClientes">
             <div class="sec-head"><h2>Clientes</h2><span class="count" id="clientsCount"></span></div>
-            <p class="sub">Cadastre a DNS do seu painel Xtream e os clientes com login e senha. O cliente abre o app, digita só o login e a senha dele, e o app encontra a sua DNS pelo login — as categorias, os filmes e as séries vêm direto do seu painel, separados do jeito certo.</p>
+            <p class="sub">Cadastre as DNS dos seus painéis Xtream e os clientes com login e senha. O cliente abre o app, digita só o login e a senha dele, e o app encontra a DNS certa pelo login — as categorias, os filmes e as séries vêm direto do seu painel, separados do jeito certo.</p>
+
+            <div class="newbox" id="dnsBox">
+              <h3>Minhas DNS <span class="count" id="dnsCount"></span></h3>
+              <p class="sub" style="margin-bottom: 10px;">Você pode cadastrar até 5 DNS, uma para cada painel Xtream que você usa. Cada cliente fica ligado a uma delas.</p>
+              <div class="msg" id="dnsWarn" role="status"></div>
+              <div id="dnsList"><div class="loading">Carregando DNS…</div></div>
+              <form id="formDnsItem" novalidate>
+                <div class="grid2">
+                  <label class="f"><span>Nome da DNS <span class="hint">(ex.: Painel 1)</span></span>
+                    <input type="text" id="dLabel" autocomplete="off" maxlength="60" />
+                  </label>
+                  <label class="f"><span>Endereço <span class="hint">(ex.: http://seupainel.com:8080)</span></span>
+                    <input type="url" id="dAddr" class="mono" autocomplete="off" />
+                  </label>
+                </div>
+                <div class="msg" id="dnsItemMsg" role="status"></div>
+                <div class="btnrow">
+                  <button class="btn" id="btnAddDns" type="submit">Adicionar DNS</button>
+                  <button class="btn ghost hidden" id="btnCancelDnsEdit" type="button">Cancelar edição</button>
+                </div>
+              </form>
+            </div>
 
             <div class="newbox">
               <h3>DNS do seu painel Xtream</h3>
+              <p class="sub hidden" id="dnsSingleHint" style="margin-bottom: 10px;">DNS padrão: usada pelos clientes que não têm uma DNS escolhida em “Minhas DNS”.</p>
               <form id="formDns" novalidate>
                 <label class="f"><span>DNS <span class="hint">(endereço do seu painel, ex.: http://seupainel.com:8080)</span></span>
                   <input type="url" id="fDns" class="mono" autocomplete="off" placeholder="http://seupainel.com:8080" />
@@ -479,7 +502,7 @@
             </div>
 
             <div class="newbox">
-              <h3>Novo cliente</h3>
+              <h3 id="clientFormTitle">Novo cliente</h3>
               <form id="formClient" novalidate>
                 <label class="f"><span>Nome do cliente</span>
                   <input type="text" id="cName" autocomplete="off" />
@@ -492,8 +515,14 @@
                     <input type="text" id="cPass" class="mono" autocomplete="off" required />
                   </label>
                 </div>
+                <label class="f hidden" id="cDnsWrap"><span>Painel (DNS) deste cliente</span>
+                  <select id="cDns"></select>
+                </label>
                 <div class="msg" id="clientNewMsg" role="status"></div>
-                <button class="btn" id="btnAddClient" type="submit">Adicionar cliente</button>
+                <div class="btnrow">
+                  <button class="btn" id="btnAddClient" type="submit">Adicionar cliente</button>
+                  <button class="btn ghost hidden" id="btnCancelClientEdit" type="button">Cancelar edição</button>
+                </div>
               </form>
             </div>
             <input type="text" class="filter" id="clientFilter" placeholder="Buscar por nome ou login…" aria-label="Buscar cliente" />
@@ -615,6 +644,10 @@
         me: null,            // minha linha em iptv_resellers (ou null)
         themeId: "norte-tv",
         clients: [],
+        dnsList: [],         // minhas DNS (iptv_dns) — só existe com a migração v4 aplicada
+        multiDns: false,     // true quando a tabela iptv_dns existe no servidor
+        editingDnsId: null,  // id da DNS em edição (null = adicionando)
+        editingClientId: null, // id do cliente em edição (null = adicionando)
         pedidos: [],
         resellers: [],
         stats: {}            // user_id -> contagens de clientes e MACs (admin)
@@ -995,6 +1028,7 @@
         setTheme(me.theme_id || "norte-tv", me.theme_colors || null);
         $("fDns").value = me.dns || "";
         applyBlockedState();
+        loadDns();
         loadClients();
       }
 
@@ -1048,6 +1082,152 @@
         });
       });
 
+      // =====================================================
+      // MINHAS DNS (multi-DNS, migração v4 — até 5 por revendedor)
+      // Sem a v4 no servidor, a tabela iptv_dns não existe: o painel
+      // mostra o aviso e continua exatamente como a v6 (só a DNS única).
+      // =====================================================
+      var MAX_DNS = 5;
+      function dnsTableMissing(err) {
+        var m = (err && err.message) ? err.message : "";
+        return err && (err.code === "42P01" || err.code === "PGRST202" ||
+          (m.indexOf("iptv_dns") !== -1 && m.indexOf("does not exist") !== -1) ||
+          m.indexOf("Could not find the table") !== -1);
+      }
+      function loadDns() {
+        sb.from("iptv_dns").select("*").eq("reseller_id", state.user.id).order("created_at", { ascending: true })
+          .then(function (res) {
+            if (res.error) {
+              // Tabela ainda não existe (v4 não aplicada) ou outro erro:
+              // esconde a seção nova e mantém só a DNS única da v6.
+              state.multiDns = false;
+              state.dnsList = [];
+              hide($("dnsList")); hide($("formDnsItem")); hide($("dnsSingleHint"));
+              if (dnsTableMissing(res.error)) {
+                setMsg("dnsWarn", "A atualização multi-DNS ainda não foi aplicada no servidor — suas DNS atuais continuam valendo.", "ok");
+              } else {
+                setMsg("dnsWarn", friendlyError(res.error));
+              }
+              renderDnsOptions();
+              return;
+            }
+            state.multiDns = true;
+            state.dnsList = res.data || [];
+            show($("dnsList")); show($("formDnsItem")); show($("dnsSingleHint"));
+            setMsg("dnsWarn", "");
+            renderDns();
+            renderDnsOptions();
+            renderClients();
+          });
+      }
+      function renderDns() {
+        $("dnsCount").textContent = state.dnsList.length ? "(" + state.dnsList.length + "/" + MAX_DNS + ")" : "";
+        if (!state.dnsList.length) {
+          $("dnsList").innerHTML = '<div class="empty">Nenhuma DNS cadastrada ainda. Adicione a primeira abaixo — é ela que os seus clientes vão usar no app.</div>';
+          return;
+        }
+        $("dnsList").innerHTML = state.dnsList.map(function (d) {
+          return '<div class="item" data-dns="' + d.id + '">' +
+            '<div class="top"><div><div class="name">' + esc(d.label || "(sem nome)") + '</div>' +
+            '<div class="meta mono">' + esc(d.dns) + '</div></div></div>' +
+            '<div class="acts">' +
+              '<button type="button" class="btn ghost sm" data-act="edit">Editar</button>' +
+              '<button type="button" class="btn danger sm" data-act="del">Excluir</button>' +
+            '</div></div>';
+        }).join("");
+        $("dnsList").querySelectorAll(".item").forEach(function (item) {
+          var id = item.getAttribute("data-dns");
+          item.querySelectorAll("button[data-act]").forEach(function (b) {
+            b.addEventListener("click", function () { dnsItemAction(id, b.getAttribute("data-act")); });
+          });
+        });
+      }
+      // Preenche o seletor de DNS do formulário de cliente.
+      function renderDnsOptions() {
+        var wrap = $("cDnsWrap"), sel = $("cDns");
+        if (!state.multiDns) { hide(wrap); return; }
+        show(wrap);
+        var cur = sel.value;
+        if (!state.dnsList.length) {
+          sel.innerHTML = '<option value="">Nenhuma DNS cadastrada</option>';
+          return;
+        }
+        sel.innerHTML = state.dnsList.map(function (d) {
+          return '<option value="' + d.id + '">' + esc(d.label || d.dns) + ' — ' + esc(d.dns) + '</option>';
+        }).join("");
+        if (state.dnsList.length === 1) { sel.value = state.dnsList[0].id; }
+        else if (cur) { sel.value = cur; }
+      }
+      function dnsLabelFor(c) {
+        if (!state.multiDns) return "";
+        if (c.dns_id) {
+          var d = state.dnsList.filter(function (x) { return x.id === c.dns_id; })[0];
+          return d ? (d.label || d.dns) : "DNS removida (usa a padrão)";
+        }
+        return "DNS padrão";
+      }
+      function resetDnsForm() {
+        state.editingDnsId = null;
+        $("dLabel").value = ""; $("dAddr").value = "";
+        $("btnAddDns").textContent = "Adicionar DNS";
+        hide($("btnCancelDnsEdit"));
+        setMsg("dnsItemMsg", "");
+      }
+      $("formDnsItem").addEventListener("submit", function (e) {
+        e.preventDefault();
+        setMsg("dnsItemMsg", "");
+        if (state.me && state.me.blocked) { setMsg("dnsItemMsg", "Seu acesso está bloqueado, fale com o Norte TV."); return; }
+        var label = $("dLabel").value.trim();
+        var addr = $("dAddr").value.trim();
+        if (!label) { setMsg("dnsItemMsg", "Dê um nome para esta DNS (ex.: Painel 1)."); return; }
+        if (!addr) { setMsg("dnsItemMsg", "Digite o endereço da DNS."); return; }
+        if (!state.editingDnsId && state.dnsList.length >= MAX_DNS) {
+          setMsg("dnsItemMsg", "Você já tem 5 DNS cadastradas — exclua uma para adicionar outra.");
+          return;
+        }
+        var btn = $("btnAddDns");
+        btn.disabled = true; btn.textContent = "Salvando…";
+        var editing = !!state.editingDnsId;
+        var q = editing
+          ? sb.from("iptv_dns").update({ label: label, dns: addr }).eq("id", state.editingDnsId)
+          : sb.from("iptv_dns").insert({ reseller_id: state.user.id, label: label, dns: addr });
+        q.then(function (res) {
+          btn.disabled = false; btn.textContent = "Adicionar DNS";
+          if (res.error) { setMsg("dnsItemMsg", friendlyError(res.error)); return; }
+          resetDnsForm();
+          setMsg("dnsItemMsg", editing ? "DNS atualizada." : "DNS adicionada. Escolha ela no cadastro do cliente para ele usar este painel.", "ok");
+          loadDns();
+          toast(editing ? "DNS atualizada" : "DNS adicionada");
+        });
+      });
+      $("btnCancelDnsEdit").addEventListener("click", resetDnsForm);
+      function dnsItemAction(id, act) {
+        if (state.me && state.me.blocked) { toast("Seu acesso está bloqueado, fale com o Norte TV."); return; }
+        var d = state.dnsList.filter(function (x) { return x.id === id; })[0];
+        if (!d) return;
+        if (act === "edit") {
+          state.editingDnsId = id;
+          $("dLabel").value = d.label || "";
+          $("dAddr").value = d.dns || "";
+          $("btnAddDns").textContent = "Salvar alterações";
+          show($("btnCancelDnsEdit"));
+          setMsg("dnsItemMsg", "");
+          $("dLabel").focus();
+        } else if (act === "del") {
+          var used = state.clients.filter(function (c) { return c.dns_id === id; }).length;
+          openConfirm("Excluir DNS?", "Excluir a DNS “" + (d.label || d.dns) + "” (" + d.dns + ")?" +
+            (used ? " " + used + " cliente(s) usam esta DNS e passam a usar a DNS padrão." : " Nenhum cliente usa esta DNS."), "Excluir", function () {
+            sb.from("iptv_dns").delete().eq("id", id).then(function (res) {
+              if (res.error) { toast(friendlyError(res.error)); return; }
+              if (state.editingDnsId === id) resetDnsForm();
+              state.dnsList = state.dnsList.filter(function (x) { return x.id !== id; });
+              renderDns(); renderDnsOptions(); renderClients();
+              toast("DNS excluída");
+            });
+          });
+        }
+      }
+
       // ---------- Clientes (login + senha) ----------
       function loadClients() {
         sb.from("iptv_clients").select("*").eq("reseller_id", state.user.id).order("created_at", { ascending: false })
@@ -1071,11 +1251,13 @@
         }
         var blocked = !!(state.me && state.me.blocked);
         $("clientsList").innerHTML = list.map(function (c) {
+          var dnsInfo = dnsLabelFor(c);
           return '<div class="item" data-client="' + c.id + '">' +
             '<div class="top"><div><div class="name">' + esc(c.name || "(sem nome)") + '</div>' +
-            '<div class="meta">Login: <span class="mono">' + esc(c.login) + '</span>' + (c.senha ? ' · Senha: <span class="mono">' + esc(c.senha) + '</span>' : "") + '</div></div>' +
+            '<div class="meta">Login: <span class="mono">' + esc(c.login) + '</span>' + (c.senha ? ' · Senha: <span class="mono">' + esc(c.senha) + '</span>' : "") + (dnsInfo ? ' · DNS: <span class="mono">' + esc(dnsInfo) + '</span>' : "") + '</div></div>' +
             '<span class="chip ' + (c.blocked ? "off" : "on") + '">' + (c.blocked ? "Bloqueado" : "Ativo") + '</span></div>' +
             '<div class="acts">' +
+              '<button type="button" class="btn ghost sm" data-act="edit"' + (blocked ? " disabled" : "") + '>Editar</button>' +
               '<button type="button" class="btn ghost sm" data-act="toggle"' + (blocked ? " disabled" : "") + '>' + (c.blocked ? "Desbloquear" : "Bloquear") + '</button>' +
               '<button type="button" class="btn danger sm" data-act="del"' + (blocked ? " disabled" : "") + '>Excluir</button>' +
             '</div></div>';
@@ -1093,6 +1275,7 @@
         if (state.me && state.me.blocked) { toast("Seu acesso está bloqueado, fale com o Norte TV."); return; }
         var c = state.clients.filter(function (x) { return x.id === id; })[0];
         if (!c) return;
+        if (act === "edit") { startClientEdit(c); return; }
         if (act === "toggle") {
           sb.from("iptv_clients").update({ blocked: !c.blocked }).eq("id", id).then(function (res) {
             if (res.error) { toast(friendlyError(res.error)); return; }
@@ -1112,6 +1295,32 @@
         }
       }
 
+      function startClientEdit(c) {
+        state.editingClientId = c.id;
+        $("clientFormTitle").textContent = "Editar cliente";
+        $("cName").value = c.name || "";
+        $("cLogin").value = c.login || "";
+        $("cPass").value = c.senha || "";
+        if (state.multiDns) {
+          renderDnsOptions();
+          $("cDns").value = c.dns_id || (state.dnsList.length === 1 ? state.dnsList[0].id : "");
+        }
+        $("btnAddClient").textContent = "Salvar alterações";
+        show($("btnCancelClientEdit"));
+        setMsg("clientNewMsg", "");
+        $("cName").focus();
+      }
+      function resetClientForm() {
+        state.editingClientId = null;
+        $("clientFormTitle").textContent = "Novo cliente";
+        $("cName").value = ""; $("cLogin").value = ""; $("cPass").value = "";
+        if (state.multiDns) renderDnsOptions();
+        $("btnAddClient").textContent = "Adicionar cliente";
+        hide($("btnCancelClientEdit"));
+        setMsg("clientNewMsg", "");
+      }
+      $("btnCancelClientEdit").addEventListener("click", resetClientForm);
+
       $("formClient").addEventListener("submit", function (e) {
         e.preventDefault();
         setMsg("clientNewMsg", "");
@@ -1120,14 +1329,24 @@
         var senha = $("cPass").value;
         if (!login) { setMsg("clientNewMsg", "Digite o login do cliente."); return; }
         if (!senha) { setMsg("clientNewMsg", "Digite a senha do cliente."); return; }
+        var payload = {
+          reseller_id: state.user.id,
+          name: $("cName").value.trim() || null,
+          login: login,
+          senha: senha
+        };
+        if (state.multiDns) payload.dns_id = $("cDns").value || null;
         var btn = $("btnAddClient");
-        btn.disabled = true; btn.textContent = "Adicionando…";
-        sb.from("iptv_clients").insert({ reseller_id: state.user.id, name: $("cName").value.trim() || null, login: login, senha: senha })
-          .then(function (res) {
+        btn.disabled = true; btn.textContent = "Salvando…";
+        var editing = !!state.editingClientId;
+        var q = editing
+          ? sb.from("iptv_clients").update(payload).eq("id", state.editingClientId)
+          : sb.from("iptv_clients").insert(payload);
+        q.then(function (res) {
             btn.disabled = false; btn.textContent = "Adicionar cliente";
             if (res.error) { setMsg("clientNewMsg", friendlyError(res.error, "client")); return; }
-            $("cName").value = ""; $("cLogin").value = ""; $("cPass").value = "";
-            setMsg("clientNewMsg", "Cliente adicionado. Ele já pode entrar no app com esse login e senha.", "ok");
+            resetClientForm();
+            setMsg("clientNewMsg", editing ? "Cliente atualizado." : "Cliente adicionado. Ele já pode entrar no app com esse login e senha.", "ok");
             loadClients();
           });
       });

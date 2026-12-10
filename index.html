@@ -394,20 +394,20 @@
           <div class="banner hidden" id="blockedBanner">
             <b>Seu acesso está bloqueado</b>
             Seu acesso está bloqueado, fale com o Norte TV. Enquanto o bloqueio estiver ativo,
-            você não consegue gerenciar a sua marca nem os seus MACs, e os aparelhos cadastrados não entram no app.
+            você não consegue gerenciar a sua marca nem os seus clientes, e os clientes cadastrados não entram no app.
           </div>
 
           <nav class="subtabs" id="resellerTabs" aria-label="Seções do meu painel">
             <button type="button" data-sub="marca" aria-selected="true">Minha Marca<small>Nome e logo</small></button>
             <button type="button" data-sub="tema" aria-selected="false">Tema e Cores<small>Visual do app</small></button>
-            <button type="button" data-sub="macs" aria-selected="false">Aparelhos<span class="tab-badge hidden" id="badgeMacs"></span><small>MACs e listas M3U</small></button>
+            <button type="button" data-sub="clientes" aria-selected="false">Clientes<span class="tab-badge hidden" id="badgeClients"></span><small>DNS, logins e senhas</small></button>
           </nav>
 
           <div class="card" id="cardMarca">
             <form id="formPanel" novalidate>
               <div id="subMarca">
               <h2>Minha marca no app</h2>
-              <p class="sub">Nome e logo são o que o app mostra para os seus clientes. Vale para todos os seus aparelhos ativados por MAC. O banner de filmes em destaque o app gera sozinho, com o Top 10 da semana.</p>
+              <p class="sub">Nome e logo são o que o app mostra para os seus clientes quando eles entram com login e senha. O banner de filmes em destaque o app gera sozinho, com o Top 10 da semana.</p>
               <div class="grid2">
                 <label class="f"><span>Seu nome</span>
                   <input type="text" id="fName" autocomplete="name" />
@@ -457,35 +457,47 @@
               <div class="msg" id="panelMsgTema" role="status"></div>
               <div class="btnrow">
                 <button class="btn gold" id="btnSavePanel" type="submit">Salvar tema</button>
-                <button class="btn ghost" type="button" id="goMacsBtn">Ir para Aparelhos →</button>
+                <button class="btn ghost" type="button" id="goClientesBtn">Ir para Clientes →</button>
               </div>
               </div><!-- /subTema -->
             </form>
           </div>
 
-          <div class="card hidden" id="cardMacs">
-            <div class="sec-head"><h2>Aparelhos por MAC</h2><span class="count" id="macsCount"></span></div>
-            <p class="sub">O app mostra o MAC na tela do aparelho. Cadastre o MAC aqui com a URL da lista M3U e o app carrega essa lista nesse aparelho.</p>
+          <div class="card hidden" id="cardClientes">
+            <div class="sec-head"><h2>Clientes</h2><span class="count" id="clientsCount"></span></div>
+            <p class="sub">Cadastre a DNS do seu painel Xtream e os clientes com login e senha. O cliente abre o app, digita só o login e a senha dele, e o app encontra a sua DNS pelo login — as categorias, os filmes e as séries vêm direto do seu painel, separados do jeito certo.</p>
+
             <div class="newbox">
-              <h3>Novo MAC</h3>
-              <form id="formMac" novalidate>
-                <div class="grid2">
-                  <label class="f"><span>MAC <span class="hint">(pode digitar com ou sem “:”)</span></span>
-                    <input type="text" id="mMac" class="mono" autocomplete="off" placeholder="AA:BB:CC:DD:EE:FF" required />
-                  </label>
-                  <label class="f"><span>Apelido <span class="hint">(ex: TV da sala)</span></span>
-                    <input type="text" id="mLabel" autocomplete="off" />
-                  </label>
-                </div>
-                <label class="f"><span>URL da lista M3U</span>
-                  <input type="url" id="mUrl" class="mono" autocomplete="off" placeholder="http://painel/get.php?username=…&amp;type=m3u_plus" required />
+              <h3>DNS do seu painel Xtream</h3>
+              <form id="formDns" novalidate>
+                <label class="f"><span>DNS <span class="hint">(endereço do seu painel, ex.: http://seupainel.com:8080)</span></span>
+                  <input type="url" id="fDns" class="mono" autocomplete="off" placeholder="http://seupainel.com:8080" />
                 </label>
-                <div class="msg" id="macNewMsg" role="status"></div>
-                <button class="btn" id="btnAddMac" type="submit">Adicionar MAC</button>
+                <div class="msg" id="dnsMsg" role="status"></div>
+                <button class="btn" id="btnSaveDns" type="submit">Salvar DNS</button>
               </form>
             </div>
-            <input type="text" class="filter" id="macFilter" placeholder="Buscar por MAC ou apelido…" aria-label="Buscar MAC" />
-            <div id="macsList"><div class="loading">Carregando MACs…</div></div>
+
+            <div class="newbox">
+              <h3>Novo cliente</h3>
+              <form id="formClient" novalidate>
+                <label class="f"><span>Nome do cliente</span>
+                  <input type="text" id="cName" autocomplete="off" />
+                </label>
+                <div class="grid2">
+                  <label class="f"><span>Login <span class="hint">(único em todo o sistema)</span></span>
+                    <input type="text" id="cLogin" class="mono" autocomplete="off" required />
+                  </label>
+                  <label class="f"><span>Senha</span>
+                    <input type="text" id="cPass" class="mono" autocomplete="off" required />
+                  </label>
+                </div>
+                <div class="msg" id="clientNewMsg" role="status"></div>
+                <button class="btn" id="btnAddClient" type="submit">Adicionar cliente</button>
+              </form>
+            </div>
+            <input type="text" class="filter" id="clientFilter" placeholder="Buscar por nome ou login…" aria-label="Buscar cliente" />
+            <div id="clientsList"><div class="loading">Carregando clientes…</div></div>
           </div>
         </div>
 
@@ -512,14 +524,14 @@
         <div id="paneAdmin" class="hidden">
           <div class="card hidden" id="ownRowCard">
             <h2>Você ainda não tem a sua linha de revendedor</h2>
-            <p class="sub">Você também vende IPTV direto: crie a sua própria linha de revendedor para ter o seu painel de marca e MACs aqui.</p>
+            <p class="sub">Você também vende IPTV direto: crie a sua própria linha de revendedor para ter o seu painel de marca e clientes aqui.</p>
             <button class="btn gold" id="btnCreateOwn" type="button">Criar minha linha de revendedor</button>
             <div class="msg" id="ownRowMsg" role="status"></div>
           </div>
 
           <div class="card">
             <div class="sec-head"><h2>Revendedores de IPTV</h2><span class="count" id="resellersCount"></span></div>
-            <p class="sub">Aqui aparecem só as contagens de MACs de cada revendedor — as listas de MACs são privadas e não aparecem neste painel. Bloquear um revendedor corta o acesso dos aparelhos dele no app. Excluir tira o status de revendedor e os MACs somem junto (a conta de login continua existindo).</p>
+            <p class="sub">Aqui aparecem só as contagens de clientes e de MACs de cada revendedor — as listas de clientes e de MACs são privadas e não aparecem neste painel. Bloquear um revendedor corta o acesso dos clientes dele no app. Excluir tira o status de revendedor e os clientes e MACs dele somem junto (a conta de login continua existindo).</p>
             <div class="msg" id="adminMsg" role="status"></div>
             <div id="resellersList"><div class="loading">Carregando revendedores…</div></div>
           </div>
@@ -602,10 +614,10 @@
         isAdmin: false,
         me: null,            // minha linha em iptv_resellers (ou null)
         themeId: "norte-tv",
-        macs: [],
+        clients: [],
         pedidos: [],
         resellers: [],
-        stats: {}            // user_id -> contagens de MACs (admin)
+        stats: {}            // user_id -> contagens de clientes e MACs (admin)
       };
 
       // ---------- utilidades ----------
@@ -640,8 +652,8 @@
         var m = (err && err.message) ? err.message : "";
         var code = err && err.code;
         if (code === "23505" || m.indexOf("duplicate key") !== -1 || m.indexOf("unique") !== -1) {
-          if (m.indexOf("iptv_macs_mac_unique") !== -1 || ctx === "mac") {
-            return "Esse MAC já está cadastrado em outro revendedor (ou no seu próprio painel). Confira o número digitado.";
+          if (ctx === "client" || m.indexOf("iptv_clients_login_unique") !== -1) {
+            return "Esse login já existe em outro revendedor (ou no seu próprio painel): o login é único em todo o sistema. Escolha outro login para este cliente.";
           }
           if (ctx === "pedido") return "O seu pedido de cadastro já foi registrado.";
           return "Já existe um cadastro com esses dados.";
@@ -655,18 +667,7 @@
         if (m.indexOf("permission denied") !== -1 || code === "42501" || (err && err.status === 403)) {
           return "Você não tem permissão para fazer isso.";
         }
-        if (m.indexOf("violates check constraint") !== -1 && ctx === "mac") {
-          return "MAC inválido: precisa ter 12 dígitos hexadecimais (0-9 e A-F).";
-        }
         return m ? ("Algo deu errado: " + m) : "Algo deu errado. Tente de novo.";
-      }
-      function normalizeMac(mac) {
-        return String(mac || "").toUpperCase().replace(/[^0-9A-F]/g, "");
-      }
-      function formatMac(mac) {
-        var n = normalizeMac(mac);
-        if (n.length !== 12) return mac || "";
-        return n.match(/.{2}/g).join(":");
       }
 
       // ---------- modal de confirmação ----------
@@ -715,19 +716,19 @@
       $("tabPedidos").addEventListener("click", function () { setPane("pedidos"); loadPedidos(); });
       $("tabAdmin").addEventListener("click", function () { setPane("admin"); loadAdmin(); });
 
-      // ---------- abas internas: Marca | Tema | Aparelhos ----------
+      // ---------- abas internas: Marca | Tema | Clientes ----------
       function setSubPane(which) {
         document.querySelectorAll("#resellerTabs button[data-sub]").forEach(function (b) {
           b.setAttribute("aria-selected", b.getAttribute("data-sub") === which ? "true" : "false");
         });
-        if (which === "macs") {
-          hide($("cardMarca")); show($("cardMacs"));
+        if (which === "clientes") {
+          hide($("cardMarca")); show($("cardClientes"));
         } else if (which === "tema") {
-          show($("cardMarca")); hide($("cardMacs"));
+          show($("cardMarca")); hide($("cardClientes"));
           hide($("subMarca")); show($("subTema"));
           if (typeof renderPreview === "function") { try { renderPreview(); } catch (e) {} }
         } else {
-          show($("cardMarca")); hide($("cardMacs"));
+          show($("cardMarca")); hide($("cardClientes"));
           show($("subMarca")); hide($("subTema"));
         }
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -737,8 +738,8 @@
       });
       var goTemaBtn = $("goTemaBtn");
       if (goTemaBtn) goTemaBtn.addEventListener("click", function () { setSubPane("tema"); });
-      var goMacsBtn = $("goMacsBtn");
-      if (goMacsBtn) goMacsBtn.addEventListener("click", function () { setSubPane("macs"); });
+      var goClientesBtn = $("goClientesBtn");
+      if (goClientesBtn) goClientesBtn.addEventListener("click", function () { setSubPane("clientes"); });
 
       // ---------- abas internas de Pedidos: Pendentes | Histórico ----------
       function setPedidosTab(which) {
@@ -992,8 +993,9 @@
         if (me.logo_url) { $("logoImg").src = me.logo_url; show($("logoPrev")); } else { hide($("logoPrev")); }
         buildColorGrid();
         setTheme(me.theme_id || "norte-tv", me.theme_colors || null);
+        $("fDns").value = me.dns || "";
         applyBlockedState();
-        loadMacs();
+        loadClients();
       }
 
       function setPanelMsg(text, kind) {
@@ -1029,116 +1031,104 @@
         });
       });
 
-      // ---------- MACs ----------
-      function loadMacs() {
-        sb.from("iptv_macs").select("*").eq("reseller_id", state.user.id).order("created_at", { ascending: false })
+      // ---------- DNS do painel Xtream ----------
+      $("formDns").addEventListener("submit", function (e) {
+        e.preventDefault();
+        setMsg("dnsMsg", "");
+        if (state.me && state.me.blocked) { setMsg("dnsMsg", "Seu acesso está bloqueado, fale com o Norte TV."); return; }
+        var dns = $("fDns").value.trim();
+        var btn = $("btnSaveDns");
+        btn.disabled = true; btn.textContent = "Salvando…";
+        sb.from("iptv_resellers").update({ dns: dns || null }).eq("user_id", state.user.id).then(function (res) {
+          btn.disabled = false; btn.textContent = "Salvar DNS";
+          if (res.error) { setMsg("dnsMsg", friendlyError(res.error)); return; }
+          if (state.me) state.me.dns = dns || null;
+          setMsg("dnsMsg", dns ? "DNS salva! Os seus clientes entram no app com login e senha usando essa DNS." : "DNS removida.", "ok");
+          toast("DNS salva");
+        });
+      });
+
+      // ---------- Clientes (login + senha) ----------
+      function loadClients() {
+        sb.from("iptv_clients").select("*").eq("reseller_id", state.user.id).order("created_at", { ascending: false })
           .then(function (res) {
-            if (res.error) { $("macsList").innerHTML = '<div class="empty">' + esc(friendlyError(res.error)) + '</div>'; return; }
-            state.macs = res.data || [];
-            renderMacs();
+            if (res.error) { $("clientsList").innerHTML = '<div class="empty">' + esc(friendlyError(res.error)) + '</div>'; return; }
+            state.clients = res.data || [];
+            renderClients();
           });
       }
-      function renderMacs() {
-        var q = $("macFilter").value.trim().toLowerCase();
-        var list = state.macs.filter(function (m) {
-          return !q || normalizeMac(m.mac).indexOf(normalizeMac(q)) !== -1 || (m.label || "").toLowerCase().indexOf(q) !== -1;
+      function renderClients() {
+        var q = $("clientFilter").value.trim().toLowerCase();
+        var list = state.clients.filter(function (c) {
+          return !q || (c.login || "").toLowerCase().indexOf(q) !== -1 || (c.name || "").toLowerCase().indexOf(q) !== -1;
         });
-        $("macsCount").textContent = state.macs.length ? "(" + state.macs.length + ")" : "";
-        var badgeMacs = $("badgeMacs");
-        if (badgeMacs) { badgeMacs.textContent = state.macs.length || ""; badgeMacs.classList.toggle("hidden", !state.macs.length); }
+        $("clientsCount").textContent = state.clients.length ? "(" + state.clients.length + ")" : "";
+        var badgeClients = $("badgeClients");
+        if (badgeClients) { badgeClients.textContent = state.clients.length || ""; badgeClients.classList.toggle("hidden", !state.clients.length); }
         if (!list.length) {
-          $("macsList").innerHTML = '<div class="empty">' + (state.macs.length ? "Nenhum MAC encontrado com essa busca." : "Nenhum MAC cadastrado ainda. Use o formulário acima para adicionar o primeiro.") + '</div>';
+          $("clientsList").innerHTML = '<div class="empty">' + (state.clients.length ? "Nenhum cliente encontrado com essa busca." : "Nenhum cliente cadastrado ainda. Use o formulário acima para adicionar o primeiro.") + '</div>';
           return;
         }
         var blocked = !!(state.me && state.me.blocked);
-        $("macsList").innerHTML = list.map(function (m) {
-          return '<div class="item" data-mac="' + m.id + '">' +
-            '<div class="top"><div><div class="name mono">' + esc(formatMac(m.mac)) + '</div>' +
-            '<div class="meta">' + (m.label ? esc(m.label) + " · " : "") + '<span class="mono">' + esc(m.m3u_url) + '</span></div></div>' +
-            '<span class="chip ' + (m.blocked ? "off" : "on") + '">' + (m.blocked ? "Bloqueado" : "Ativo") + '</span></div>' +
+        $("clientsList").innerHTML = list.map(function (c) {
+          return '<div class="item" data-client="' + c.id + '">' +
+            '<div class="top"><div><div class="name">' + esc(c.name || "(sem nome)") + '</div>' +
+            '<div class="meta">Login: <span class="mono">' + esc(c.login) + '</span>' + (c.senha ? ' · Senha: <span class="mono">' + esc(c.senha) + '</span>' : "") + '</div></div>' +
+            '<span class="chip ' + (c.blocked ? "off" : "on") + '">' + (c.blocked ? "Bloqueado" : "Ativo") + '</span></div>' +
             '<div class="acts">' +
-              '<button type="button" class="btn ghost sm" data-act="edit"' + (blocked ? " disabled" : "") + '>Editar</button>' +
-              '<button type="button" class="btn ghost sm" data-act="toggle"' + (blocked ? " disabled" : "") + '>' + (m.blocked ? "Desbloquear" : "Bloquear") + '</button>' +
+              '<button type="button" class="btn ghost sm" data-act="toggle"' + (blocked ? " disabled" : "") + '>' + (c.blocked ? "Desbloquear" : "Bloquear") + '</button>' +
               '<button type="button" class="btn danger sm" data-act="del"' + (blocked ? " disabled" : "") + '>Excluir</button>' +
-            '</div><div class="editbox"></div></div>';
+            '</div></div>';
         }).join("");
-        $("macsList").querySelectorAll(".item").forEach(function (item) {
-          var id = item.getAttribute("data-mac");
+        $("clientsList").querySelectorAll(".item").forEach(function (item) {
+          var id = item.getAttribute("data-client");
           item.querySelectorAll("button[data-act]").forEach(function (b) {
-            b.addEventListener("click", function () { macAction(id, b.getAttribute("data-act"), item); });
+            b.addEventListener("click", function () { clientAction(id, b.getAttribute("data-act")); });
           });
         });
       }
-      $("macFilter").addEventListener("input", renderMacs);
+      $("clientFilter").addEventListener("input", renderClients);
 
-      function macAction(id, act, item) {
+      function clientAction(id, act) {
         if (state.me && state.me.blocked) { toast("Seu acesso está bloqueado, fale com o Norte TV."); return; }
-        var m = state.macs.filter(function (x) { return x.id === id; })[0];
-        if (!m) return;
+        var c = state.clients.filter(function (x) { return x.id === id; })[0];
+        if (!c) return;
         if (act === "toggle") {
-          sb.from("iptv_macs").update({ blocked: !m.blocked }).eq("id", id).then(function (res) {
+          sb.from("iptv_clients").update({ blocked: !c.blocked }).eq("id", id).then(function (res) {
             if (res.error) { toast(friendlyError(res.error)); return; }
-            m.blocked = !m.blocked;
-            renderMacs();
-            toast(m.blocked ? "MAC bloqueado" : "MAC desbloqueado");
+            c.blocked = !c.blocked;
+            renderClients();
+            toast(c.blocked ? "Cliente bloqueado" : "Cliente desbloqueado");
           });
         } else if (act === "del") {
-          openConfirm("Excluir MAC?", "Excluir o MAC " + formatMac(m.mac) + (m.label ? " (" + m.label + ")" : "") + "? O aparelho não vai mais carregar a lista.", "Excluir", function () {
-            sb.from("iptv_macs").delete().eq("id", id).then(function (res) {
+          openConfirm("Excluir cliente?", "Excluir o cliente " + (c.name ? "“" + c.name + "” " : "") + "(login " + c.login + ")? Ele não vai mais entrar no app com esse login.", "Excluir", function () {
+            sb.from("iptv_clients").delete().eq("id", id).then(function (res) {
               if (res.error) { toast(friendlyError(res.error)); return; }
-              state.macs = state.macs.filter(function (x) { return x.id !== id; });
-              renderMacs();
-              toast("MAC excluído");
-            });
-          });
-        } else if (act === "edit") {
-          var box = item.querySelector(".editbox");
-          if (box.innerHTML) { box.innerHTML = ""; return; }
-          box.innerHTML =
-            '<div class="grid2" style="margin-top: 12px;">' +
-              '<label class="f"><span>MAC</span><input type="text" class="e-mac mono" value="' + esc(formatMac(m.mac)) + '" /></label>' +
-              '<label class="f"><span>Apelido</span><input type="text" class="e-label" value="' + esc(m.label || "") + '" /></label>' +
-            '</div>' +
-            '<label class="f"><span>URL da lista M3U</span><input type="url" class="e-url mono" value="' + esc(m.m3u_url) + '" /></label>' +
-            '<div class="msg e-msg"></div>' +
-            '<div class="btnrow" style="margin-top:0;"><button type="button" class="btn sm e-save">Salvar</button>' +
-            '<button type="button" class="btn ghost sm e-cancel">Cancelar</button></div>';
-          box.querySelector(".e-cancel").addEventListener("click", function () { box.innerHTML = ""; });
-          box.querySelector(".e-save").addEventListener("click", function () {
-            var mac = box.querySelector(".e-mac").value.trim();
-            var url = box.querySelector(".e-url").value.trim();
-            var label = box.querySelector(".e-label").value.trim();
-            var msgEl = box.querySelector(".e-msg");
-            function fail(t) { msgEl.textContent = t; msgEl.className = "msg show err e-msg"; }
-            if (normalizeMac(mac).length !== 12) { fail("MAC inválido: precisa ter 12 dígitos hexadecimais (0-9 e A-F)."); return; }
-            if (!url) { fail("A URL da lista M3U não pode ficar vazia."); return; }
-            sb.from("iptv_macs").update({ mac: formatMac(mac), m3u_url: url, label: label || null }).eq("id", id).then(function (res) {
-              if (res.error) { fail(friendlyError(res.error, "mac")); return; }
-              m.mac = formatMac(mac); m.m3u_url = url; m.label = label || null;
-              renderMacs();
-              toast("MAC atualizado");
+              state.clients = state.clients.filter(function (x) { return x.id !== id; });
+              renderClients();
+              toast("Cliente excluído");
             });
           });
         }
       }
 
-      $("formMac").addEventListener("submit", function (e) {
+      $("formClient").addEventListener("submit", function (e) {
         e.preventDefault();
-        setMsg("macNewMsg", "");
-        if (state.me && state.me.blocked) { setMsg("macNewMsg", "Seu acesso está bloqueado, fale com o Norte TV."); return; }
-        var mac = $("mMac").value.trim();
-        var url = $("mUrl").value.trim();
-        if (normalizeMac(mac).length !== 12) { setMsg("macNewMsg", "MAC inválido: precisa ter 12 dígitos hexadecimais (0-9 e A-F), ex: AA:BB:CC:DD:EE:FF."); return; }
-        if (!url) { setMsg("macNewMsg", "Digite a URL da lista M3U."); return; }
-        var btn = $("btnAddMac");
+        setMsg("clientNewMsg", "");
+        if (state.me && state.me.blocked) { setMsg("clientNewMsg", "Seu acesso está bloqueado, fale com o Norte TV."); return; }
+        var login = $("cLogin").value.trim();
+        var senha = $("cPass").value;
+        if (!login) { setMsg("clientNewMsg", "Digite o login do cliente."); return; }
+        if (!senha) { setMsg("clientNewMsg", "Digite a senha do cliente."); return; }
+        var btn = $("btnAddClient");
         btn.disabled = true; btn.textContent = "Adicionando…";
-        sb.from("iptv_macs").insert({ reseller_id: state.user.id, mac: formatMac(mac), m3u_url: url, label: $("mLabel").value.trim() || null })
+        sb.from("iptv_clients").insert({ reseller_id: state.user.id, name: $("cName").value.trim() || null, login: login, senha: senha })
           .then(function (res) {
-            btn.disabled = false; btn.textContent = "Adicionar MAC";
-            if (res.error) { setMsg("macNewMsg", friendlyError(res.error, "mac")); return; }
-            $("mMac").value = ""; $("mUrl").value = ""; $("mLabel").value = "";
-            setMsg("macNewMsg", "MAC adicionado.", "ok");
-            loadMacs();
+            btn.disabled = false; btn.textContent = "Adicionar cliente";
+            if (res.error) { setMsg("clientNewMsg", friendlyError(res.error, "client")); return; }
+            $("cName").value = ""; $("cLogin").value = ""; $("cPass").value = "";
+            setMsg("clientNewMsg", "Cliente adicionado. Ele já pode entrar no app com esse login e senha.", "ok");
+            loadClients();
           });
       });
 
@@ -1233,7 +1223,7 @@
       }
 
       // =====================================================
-      // ADMIN — REVENDEDORES (só contagens de MACs, nunca as listas)
+      // ADMIN — REVENDEDORES (só contagens de clientes e MACs, nunca as listas)
       // =====================================================
       function loadAdmin() {
         if (!state.isAdmin) return;
@@ -1256,8 +1246,10 @@
           return;
         }
         $("resellersList").innerHTML = state.resellers.map(function (r) {
-          var s = state.stats[r.user_id] || { total_macs: 0, blocked_macs: 0 };
-          var counts = Number(s.total_macs) + " MACs cadastrados" +
+          var s = state.stats[r.user_id] || { total_clients: 0, blocked_clients: 0, total_macs: 0, blocked_macs: 0 };
+          var counts = Number(s.total_clients) + " clientes" +
+            (Number(s.blocked_clients) ? " (" + Number(s.blocked_clients) + " bloqueados)" : "") +
+            " · " + Number(s.total_macs) + " MACs" +
             (Number(s.blocked_macs) ? " (" + Number(s.blocked_macs) + " bloqueados)" : "");
           var mine = state.user && r.user_id === state.user.id;
           return '<div class="item" data-reseller="' + r.user_id + '">' +
@@ -1287,10 +1279,10 @@
             r.blocked = !r.blocked;
             if (state.me && state.me.user_id === id) { state.me.blocked = r.blocked; applyBlockedState(); }
             renderResellers();
-            toast(r.blocked ? "Revendedor bloqueado — os aparelhos dele param de entrar no app" : "Revendedor desbloqueado");
+            toast(r.blocked ? "Revendedor bloqueado — os clientes dele param de entrar no app" : "Revendedor desbloqueado");
           });
         } else if (act === "del") {
-          openConfirm("Excluir revendedor?", "Excluir “" + (r.name || r.email) + "” como revendedor de IPTV? Os MACs dele somem junto. A conta de login dele continua existindo.", "Excluir", function () {
+          openConfirm("Excluir revendedor?", "Excluir “" + (r.name || r.email) + "” como revendedor de IPTV? Os clientes e MACs dele somem junto. A conta de login dele continua existindo.", "Excluir", function () {
             sb.from("iptv_resellers").delete().eq("user_id", id).then(function (res) {
               if (res.error) { setMsg("adminMsg", friendlyError(res.error)); return; }
               state.resellers = state.resellers.filter(function (x) { return x.user_id !== id; });

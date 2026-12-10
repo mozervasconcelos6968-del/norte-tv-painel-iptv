@@ -221,15 +221,6 @@
       .preview .pv-btn { display: inline-block; border-radius: 7px; padding: 7px 16px; font-weight: 700; font-size: 14px; margin-top: 10px; }
       .logo-prev { margin-top: 8px; display: none; }
       .logo-prev img { max-width: 180px; max-height: 90px; border-radius: 8px; background: var(--navy-deep); padding: 6px; object-fit: contain; }
-      .banner-prev { margin-top: 8px; display: none; position: relative; max-width: 420px; }
-      .banner-prev img { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 9px; display: block; background: var(--navy-deep); }
-      .banner-prev .b-title {
-        position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 12px 9px;
-        color: #fff; font-weight: 800; font-size: 16px; border-radius: 0 0 9px 9px;
-        background: linear-gradient(transparent, rgba(0,0,0,0.72));
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
-
       /* ---------- abas principais (admin) ---------- */
       .tabs {
         display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap;
@@ -407,7 +398,7 @@
           </div>
 
           <nav class="subtabs" id="resellerTabs" aria-label="Seções do meu painel">
-            <button type="button" data-sub="marca" aria-selected="true">Minha Marca<small>Nome, logo e banner</small></button>
+            <button type="button" data-sub="marca" aria-selected="true">Minha Marca<small>Nome e logo</small></button>
             <button type="button" data-sub="tema" aria-selected="false">Tema e Cores<small>Visual do app</small></button>
             <button type="button" data-sub="macs" aria-selected="false">Aparelhos<span class="tab-badge hidden" id="badgeMacs"></span><small>MACs e listas M3U</small></button>
           </nav>
@@ -416,7 +407,7 @@
             <form id="formPanel" novalidate>
               <div id="subMarca">
               <h2>Minha marca no app</h2>
-              <p class="sub">Nome, logo e banner são o que o app mostra para os seus clientes. Vale para todos os seus aparelhos ativados por MAC.</p>
+              <p class="sub">Nome e logo são o que o app mostra para os seus clientes. Vale para todos os seus aparelhos ativados por MAC. O banner de filmes em destaque o app gera sozinho, com o Top 10 da semana.</p>
               <div class="grid2">
                 <label class="f"><span>Seu nome</span>
                   <input type="text" id="fName" autocomplete="name" />
@@ -432,15 +423,6 @@
                 <input type="url" id="fLogo" class="mono" placeholder="https://…" />
               </label>
               <div class="logo-prev" id="logoPrev"><img id="logoImg" alt="Pré-visualização da logo" /></div>
-
-              <label class="f" style="margin-top: 14px;"><span>Banner em destaque <span class="hint">(imagem grande de filme na tela inicial do app, como no IBO Player)</span></span></label>
-              <label class="f"><span>URL da imagem do banner <span class="hint">(imagem em paisagem; vazio = app sem banner)</span></span>
-                <input type="url" id="fBanner" class="mono" placeholder="https://…" />
-              </label>
-              <div class="banner-prev" id="bannerPrev"><img id="bannerImg" alt="Pré-visualização do banner em destaque" /><span class="b-title" id="bannerTitlePrev"></span></div>
-              <label class="f" style="margin-top: 10px;"><span>Título do banner <span class="hint">(opcional — aparece por cima da imagem)</span></span>
-                <input type="text" id="fBannerTitle" maxlength="60" placeholder="Ex: Filme em destaque" />
-              </label>
 
               <div class="msg" id="panelMsg" role="status"></div>
               <div class="btnrow">
@@ -991,16 +973,6 @@
         if (url) { $("logoImg").src = url; show($("logoPrev")); } else { hide($("logoPrev")); }
       });
       $("logoImg").addEventListener("error", function () { hide($("logoPrev")); });
-      function renderBannerPrev() {
-        var url = $("fBanner").value.trim();
-        $("bannerTitlePrev").textContent = $("fBannerTitle").value.trim();
-        if (url) { $("bannerImg").src = url; $("bannerPrev").style.display = "block"; }
-        else { $("bannerPrev").style.display = "none"; }
-      }
-      $("fBanner").addEventListener("input", renderBannerPrev);
-      $("fBannerTitle").addEventListener("input", renderBannerPrev);
-      $("bannerImg").addEventListener("error", function () { $("bannerPrev").style.display = "none"; });
-
       function applyBlockedState() {
         var blocked = !!(state.me && state.me.blocked);
         $("blockedBanner").classList.toggle("hidden", !blocked);
@@ -1018,9 +990,6 @@
         $("fAppName").value = me.app_name || "NORTE TV";
         $("fLogo").value = me.logo_url || "";
         if (me.logo_url) { $("logoImg").src = me.logo_url; show($("logoPrev")); } else { hide($("logoPrev")); }
-        $("fBanner").value = me.banner_url || "";
-        $("fBannerTitle").value = me.banner_title || "";
-        renderBannerPrev();
         buildColorGrid();
         setTheme(me.theme_id || "norte-tv", me.theme_colors || null);
         applyBlockedState();
@@ -1043,8 +1012,6 @@
           whatsapp: $("fWhatsapp").value.trim() || null,
           app_name: appName,
           logo_url: $("fLogo").value.trim() || null,
-          banner_url: $("fBanner").value.trim() || null,
-          banner_title: $("fBannerTitle").value.trim() || null,
           theme_id: state.themeId,
           theme_colors: state.themeId === "custom" ? readColors() : null
         };

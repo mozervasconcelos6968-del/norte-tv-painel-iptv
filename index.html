@@ -67,6 +67,16 @@
       }
       .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 
+      /* ---------- baixar o app / Downloader ---------- */
+      a.btn { text-decoration: none; }
+      .dl-code {
+        display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+        background: var(--navy); color: #fff; border-radius: 12px; padding: 16px 14px; margin: 12px 0;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 26px; font-weight: 700; letter-spacing: 1px;
+      }
+      .dl-steps { margin: 10px 0 4px; padding-left: 20px; font-size: 15px; line-height: 1.65; }
+      .dl-steps li { margin-bottom: 6px; }
+
       /* ---------- faixa superior ---------- */
       .topbar {
         background: linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 100%);
@@ -401,6 +411,7 @@
             <button type="button" data-sub="marca" aria-selected="true">Minha Marca<small>Nome e logo</small></button>
             <button type="button" data-sub="tema" aria-selected="false">Tema e Cores<small>Visual do app</small></button>
             <button type="button" data-sub="clientes" aria-selected="false">Clientes<span class="tab-badge hidden" id="badgeClients"></span><small>DNS, logins e senhas</small></button>
+            <button type="button" data-sub="app" aria-selected="false">Baixar o app<small>APK e Downloader</small></button>
           </nav>
 
           <div class="card" id="cardMarca">
@@ -467,6 +478,25 @@
                 <button class="btn ghost" type="button" id="goClientesBtn">Ir para Clientes →</button>
               </div>
               </div><!-- /subTema -->
+
+              <div id="subApp" class="hidden">
+              <h2>Baixar o aplicativo</h2>
+              <p class="sub">O app Norte TV IPTV (versão 1.2.5) para celular, TV Box e TV Android. No celular é só tocar no botão e instalar. Na TV Android, o download é pelo app Downloader, com o código abaixo.</p>
+              <div class="btnrow">
+                <a class="btn gold" href="https://is.gd/WuHEX5" target="_blank" rel="noopener">Baixar o aplicativo (v1.2.5)</a>
+              </div>
+              <p style="margin: 18px 0 0; font-weight: 700;">Código do Downloader (TV Android)</p>
+              <p class="sub">Digite este código no campo de endereço do app Downloader na TV:</p>
+              <div class="dl-code"><span id="dlCode">is.gd/WuHEX5</span><button type="button" class="btn gold sm" id="dlCopyBtn">Copiar código</button></div>
+              <div class="msg" id="dlMsg" role="status"></div>
+              <ol class="dl-steps">
+                <li>Na TV, instale o app <b>Downloader</b> pela Google Play da TV (se ainda não tiver).</li>
+                <li>Abra o Downloader, digite o código <b class="mono">is.gd/WuHEX5</b> e toque em <b>Ir</b>.</li>
+                <li>Quando baixar, toque em <b>Instalar</b> (se a TV pedir, libere a instalação pelo Downloader em “Fontes desconhecidas”).</li>
+                <li>Abra o app e entre com o login e a senha do cliente.</li>
+              </ol>
+              <p class="sub">Passe esse código para os seus clientes instalarem na TV deles. Se preferir um código só de números, crie grátis no celular em go.aftvnews.com (cole o link https://is.gd/WuHEX5 lá).</p>
+              </div><!-- /subApp -->
             </form>
           </div>
 
@@ -765,11 +795,14 @@
           hide($("cardMarca")); show($("cardClientes"));
         } else if (which === "tema") {
           show($("cardMarca")); hide($("cardClientes"));
-          hide($("subMarca")); show($("subTema"));
+          hide($("subMarca")); show($("subTema")); hide($("subApp"));
           if (typeof renderPreview === "function") { try { renderPreview(); } catch (e) {} }
+        } else if (which === "app") {
+          show($("cardMarca")); hide($("cardClientes"));
+          hide($("subMarca")); hide($("subTema")); show($("subApp"));
         } else {
           show($("cardMarca")); hide($("cardClientes"));
-          show($("subMarca")); hide($("subTema"));
+          show($("subMarca")); hide($("subTema")); hide($("subApp"));
         }
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -780,6 +813,26 @@
       if (goTemaBtn) goTemaBtn.addEventListener("click", function () { setSubPane("tema"); });
       var goClientesBtn = $("goClientesBtn");
       if (goClientesBtn) goClientesBtn.addEventListener("click", function () { setSubPane("clientes"); });
+
+      // ---------- baixar o app: copiar código do Downloader ----------
+      function dlFallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+      var dlCopyBtn = $("dlCopyBtn");
+      if (dlCopyBtn) dlCopyBtn.addEventListener("click", function () {
+        var code = "is.gd/WuHEX5";
+        var done = function () {
+          var m = $("dlMsg");
+          if (m) { m.textContent = "Código copiado! É só colar no Downloader da TV."; m.className = "msg ok show"; }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(done, function () { dlFallbackCopy(code); done(); });
+        } else { dlFallbackCopy(code); done(); }
+      });
 
       // ---------- abas internas de Pedidos: Pendentes | Histórico ----------
       function setPedidosTab(which) {

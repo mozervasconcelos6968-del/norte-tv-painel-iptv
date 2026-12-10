@@ -423,6 +423,13 @@
                 <input type="url" id="fLogo" class="mono" placeholder="https://…" />
               </label>
               <div class="logo-prev" id="logoPrev"><img id="logoImg" alt="Pré-visualização da logo" /></div>
+              <div class="logo-upload">
+                <span class="hint">ou envie a foto direto do celular (PNG, JPG ou WebP, até 5 MB):</span>
+                <div class="btnrow" style="margin-top:6px;">
+                  <button type="button" class="btn ghost sm" id="logoUploadBtn">Enviar logo</button>
+                  <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                </div>
+              </div>
 
               <div class="msg" id="panelMsg" role="status"></div>
               <div class="btnrow">
@@ -1007,6 +1014,63 @@
         if (url) { $("logoImg").src = url; show($("logoPrev")); } else { hide($("logoPrev")); }
       });
       $("logoImg").addEventListener("error", function () { hide($("logoPrev")); });
+
+      // ---------- Envio de logo direto (Supabase Storage, bucket iptv-logos) ----------
+      // O bucket é público e precisa existir no servidor (ver IPTV-PAINEL.md,
+      // seção do bucket iptv-logos). Sem ele, o upload devolve "Bucket not found"
+      // e o painel avisa em pt-BR em vez de mostrar o erro técnico.
+      // O upload salva a URL pública direto em iptv_resellers.logo_url, então
+      // o campo de URL manual acima continua valendo e fica preenchido com ela.
+      var LOGO_BUCKET = "iptv-logos";
+      var LOGO_MAX_BYTES = 5 * 1024 * 1024;
+      var LOGO_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+      $("logoUploadBtn").addEventListener("click", function () {
+        if (state.me && state.me.blocked) { setPanelMsg("Seu acesso está bloqueado, fale com o Norte TV."); return; }
+        $("logoFile").click();
+      });
+      $("logoFile").addEventListener("change", function () {
+        var file = $("logoFile").files && $("logoFile").files[0];
+        $("logoFile").value = ""; // permite escolher a mesma foto de novo
+        if (!file) return;
+        if (state.me && state.me.blocked) { setPanelMsg("Seu acesso está bloqueado, fale com o Norte TV."); return; }
+        var ext = LOGO_TYPES[file.type];
+        if (!ext) { setPanelMsg("Esse tipo de arquivo não serve para a logo. Envie uma foto em PNG, JPG ou WebP."); return; }
+        if (file.size > LOGO_MAX_BYTES) { setPanelMsg("Essa foto é grande demais (limite de 5 MB). Escolha uma foto menor."); return; }
+        var btn = $("logoUploadBtn");
+        btn.disabled = true; btn.textContent = "Enviando…";
+        setPanelMsg("Enviando a logo…");
+        var path = state.user.id + "/logo-" + Date.now() + "." + ext;
+        sb.storage.from(LOGO_BUCKET).upload(path, file, { contentType: file.type, upsert: false }).then(function (up) {
+          if (up.error) {
+            btn.disabled = false; btn.textContent = "Enviar logo";
+            var m = (up.error.message || "");
+            if (m.indexOf("Bucket not found") !== -1 || up.error.statusCode === 404) {
+              setPanelMsg("O envio de logo ainda não foi liberado no servidor. Avise o Norte TV para liberar e tente de novo.");
+            } else if (up.error.statusCode === 403 || m.indexOf("row-level security") !== -1) {
+              setPanelMsg("Você não tem permissão para enviar a logo. Fale com o Norte TV.");
+            } else {
+              setPanelMsg(friendlyError(up.error));
+            }
+            return;
+          }
+          var pub = sb.storage.from(LOGO_BUCKET).getPublicUrl(path);
+          var url = pub && pub.data && pub.data.publicUrl;
+          if (!url) {
+            btn.disabled = false; btn.textContent = "Enviar logo";
+            setPanelMsg("A logo foi enviada, mas não consegui gerar o endereço dela. Tente de novo.");
+            return;
+          }
+          sb.from("iptv_resellers").update({ logo_url: url }).eq("user_id", state.user.id).then(function (res) {
+            btn.disabled = false; btn.textContent = "Enviar logo";
+            if (res.error) { setPanelMsg(friendlyError(res.error)); return; }
+            $("fLogo").value = url;
+            $("logoImg").src = url; show($("logoPrev"));
+            if (state.me) state.me.logo_url = url;
+            setPanelMsg("Logo enviada! Ela aparece no app para os seus clientes no próximo login deles.", "ok");
+            toast("Logo enviada");
+          });
+        });
+      });
       function applyBlockedState() {
         var blocked = !!(state.me && state.me.blocked);
         $("blockedBanner").classList.toggle("hidden", !blocked);

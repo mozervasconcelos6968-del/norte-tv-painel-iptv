@@ -460,7 +460,7 @@
           <div class="card" id="toolDownloadCard">
             <div id="downloadSlot"></div>
           </div>
-          <div class="card">
+          <div class="card" id="toolMsgCard">
             <h2>Mensagem para clientes</h2>
             <p class="sub">Modelo pronto para copiar e mandar no WhatsApp.</p>
             <textarea id="toolMsg">Olá! Seu acesso Norte TV está ativo. Para instalar na TV Android, abra o app Downloader e digite o código 2582482. No celular, peça o link de download. Qualquer dúvida, chama aqui!</textarea>
@@ -491,7 +491,7 @@
 
           <div class="card hidden" id="cardApps">
             <div class="sec-head"><h2>Aplicativos</h2><span class="count" id="appsCount"></span></div>
-            <p class="sub">Cada aplicativo tem a <b>logo própria, separada</b>: trocar a logo de um não mexe nos outros. A logo do aplicativo Norte TV também vale como marca no app dos seus clientes.</p>
+            <p class="sub">Aqui aparecem só os <b>aplicativos liberados para você</b> pelo administrador. Cada aplicativo tem a <b>logo própria, separada</b>: trocar a logo de um não mexe nos outros. A logo do aplicativo Norte TV também vale como marca no app dos seus clientes.</p>
             <div class="msg" id="appsWarn" role="status"></div>
             <div class="appsgrid" id="appsGrid"><div class="loading">Carregando aplicativos…</div></div>
             <div class="newbox hidden" id="appEditor">
@@ -1718,7 +1718,7 @@
             '<div class="meta">' + esc(r.email || "") + (r.whatsapp ? " · WhatsApp " + esc(r.whatsapp) : "") + '</div>' +
             '<div class="meta">Marca: ' + esc(r.app_name || "NORTE TV") + '</div>' +
             '<div class="meta">Plano: <b>' + (r.plano === "vitalicio" ? "Vitalício ♾" : "Mensal") + '</b></div>' +
-            '<div class="meta">Créditos: <b>' + (r.creditos == null ? "— (migração v5 pendente)" : esc(r.creditos)) + '</b>' + ((r.apps_liberados && r.apps_liberados.length) ? ' · Apps liberados: ' + esc(r.apps_liberados.join(", ")) : "") + '</div>' +
+            '<div class="meta">Créditos: <b>' + (r.creditos == null ? "— (migração v5 pendente)" : esc(r.creditos)) + '</b>' + ((r.apps_liberados && r.apps_liberados.length) ? ' · Apps liberados: ' + esc(r.apps_liberados.map(function (v) { var m = { "norte-tv": "Norte TV", "ntv-futebol": "NTv Futebol", "cinemax-tv": "Cinemax TV" }; return m[String(v).trim().toLowerCase()] || v; }).join(", ")) : ' · Apps liberados: nenhum') + '</div>' +
             '<div class="meta">' + counts + '</div></div>' +
             '<span class="chip ' + (r.blocked ? "off" : "on") + '">' + (r.blocked ? "Bloqueado" : "Ativo") + '</span></div>' +
             '<div class="acts">' +
@@ -1809,6 +1809,50 @@
         var apps = [], appsTable = false, editingApp = null, pendingLogoUrl = null;
         var currentNav = "dashboard";
 
+        // ---------- Regra de acesso aos aplicativos (Norte TV, 2026-12-11) ----------
+        // Revendedor só vê/usa os aplicativos que comprou ou que o admin
+        // liberou para ele (iptv_resellers.apps_liberados). O admin vê todos.
+        // apps_liberados guarda os slugs; valores antigos com o NOME do app
+        // ("Norte TV") também são aceitos e convertidos para o slug.
+        // A trava de verdade no servidor é a migração v6 (RLS em iptv_apps);
+        // aqui o painel já filtra tudo o que mostra e oferece para escolha.
+        function slugForAppValue(v) {
+          var t = String(v == null ? "" : v).trim().toLowerCase();
+          for (var i = 0; i < DEFAULT_APPS.length; i++) {
+            if (DEFAULT_APPS[i].slug === t || DEFAULT_APPS[i].name.toLowerCase() === t) return DEFAULT_APPS[i].slug;
+          }
+          return null;
+        }
+        function liberatedSlugs() {
+          if (state.isAdmin) return DEFAULT_APPS.map(function (a) { return a.slug; });
+          var raw = (state.me && state.me.apps_liberados) || [];
+          var out = [];
+          (Array.isArray(raw) ? raw : []).forEach(function (v) {
+            var slug = slugForAppValue(v);
+            if (slug && out.indexOf(slug) === -1) out.push(slug);
+          });
+          return out;
+        }
+        function appLiberado(slug) { return liberatedSlugs().indexOf(slug) !== -1; }
+        function visibleApps(list) {
+          var lib = liberatedSlugs();
+          return (list || []).filter(function (a) { return lib.indexOf(a.slug) !== -1; });
+        }
+        function appNameForSlug(slug) {
+          var a = DEFAULT_APPS.filter(function (x) { return x.slug === slug; })[0];
+          return a ? a.name : slug;
+        }
+        // O download/mensagem do app Norte TV só aparece para quem tem
+        // esse aplicativo liberado (o admin sempre vê).
+        function applyAppsGate() {
+          var ok = appLiberado("norte-tv");
+          var dl = $("toolDownloadCard"); if (dl) dl.classList.toggle("hidden", !ok);
+          var tm = $("toolMsgCard"); if (tm) tm.classList.toggle("hidden", !ok);
+          document.querySelectorAll('#resellerTabs button[data-sub="app"]').forEach(function (b) {
+            b.classList.toggle("hidden", !ok);
+          });
+        }
+
         function moveNodes() {
           var dnsBox = $("dnsBox"), slot = $("dnsSlot");
           if (dnsBox && slot && dnsBox.parentNode !== slot) slot.appendChild(dnsBox);
@@ -1858,7 +1902,7 @@
             cards += statCard(ativos, "Clientes ativos");
             cards += statCard(bloqueados, "Clientes bloqueados");
             cards += statCard((state.dnsList || []).length, "DNS cadastradas");
-            cards += statCard(apps.length || DEFAULT_APPS.length, "Aplicativos");
+            cards += statCard(apps.length || liberatedSlugs().length, "Aplicativos liberados");
             if (state.me.plano === "vitalicio") cards += statCard("Vitalício ♾", "Seu plano de revenda");
             else if (state.me.creditos != null) cards += statCard(state.me.creditos, "Seus créditos");
           }
@@ -1890,6 +1934,15 @@
         }
         function renderApps() {
           $("appsCount").textContent = apps.length ? "(" + apps.length + ")" : "";
+          if (!apps.length) {
+            $("appsGrid").innerHTML = '<div class="empty">' + (state.isAdmin
+              ? "Nenhum aplicativo cadastrado ainda."
+              : "Nenhum aplicativo liberado ainda. Fale com o administrador.") + "</div>";
+            hide($("appEditor")); editingApp = null;
+            applyAppsGate();
+            renderDashboard();
+            return;
+          }
           $("appsGrid").innerHTML = apps.map(function (a, i) {
             var logo = a.logo_url ? '<img src="' + esc(a.logo_url) + '" alt="" />' : esc(appInitials(a.name));
             var dnsNames = (a.dns_ids || []).map(function (id) {
@@ -1905,44 +1958,52 @@
           $("appsGrid").querySelectorAll("button[data-app]").forEach(function (b) {
             b.addEventListener("click", function () { startAppEdit(apps[Number(b.getAttribute("data-app"))]); });
           });
+          applyAppsGate();
           renderDashboard();
         }
         function loadApps() {
-          if (!state.user || !state.me) { apps = DEFAULT_APPS.slice(); renderApps(); return; }
+          if (!state.user || !state.me) { apps = state.isAdmin ? DEFAULT_APPS.slice() : []; renderApps(); return; }
+          var lib = liberatedSlugs();
+          if (!lib.length) { apps = []; setMsg("appsWarn", ""); renderApps(); return; }
           sb.from("iptv_apps").select("*").eq("owner_id", state.user.id).order("created_at", { ascending: true })
             .then(function (res) {
               if (res.error) {
                 appsTable = false;
                 var saved = null;
                 try { saved = JSON.parse(localStorage.getItem("iptv_apps_" + state.user.id) || "null"); } catch (e) {}
-                apps = (saved && saved.length) ? saved : DEFAULT_APPS.map(function (a) {
+                var base = (saved && saved.length) ? saved : DEFAULT_APPS.map(function (a) {
                   var c = Object.assign({}, a);
                   if (c.slug === "norte-tv" && state.me) { c.logo_url = state.me.logo_url || null; c.name = state.me.app_name || c.name; }
                   return c;
                 });
+                apps = visibleApps(base);
                 setMsg("appsWarn", "A atualização de aplicativos (migração v5) ainda não foi aplicada no servidor: as logos ficam salvas neste aparelho por enquanto e a do Norte TV já vale no app. Depois da migração, tudo fica salvo no servidor.", "ok");
                 renderApps();
                 return;
               }
               appsTable = true;
               setMsg("appsWarn", "");
-              apps = res.data || [];
-              if (!apps.length) {
-                var rows = DEFAULT_APPS.map(function (a) {
-                  return { owner_id: state.user.id, slug: a.slug, name: a.slug === "norte-tv" && state.me ? (state.me.app_name || a.name) : a.name,
-                    color: a.color, banner_enabled: a.banner_enabled, dns_ids: [],
-                    logo_url: a.slug === "norte-tv" && state.me ? (state.me.logo_url || null) : null };
-                });
-                sb.from("iptv_apps").insert(rows).select().then(function (r2) {
-                  apps = (!r2.error && r2.data && r2.data.length) ? r2.data : rows;
-                  renderApps();
-                });
-                return;
-              }
-              renderApps();
+              var mine = visibleApps(res.data || []);
+              var have = mine.map(function (a) { return a.slug; });
+              var missing = DEFAULT_APPS.filter(function (a) {
+                return lib.indexOf(a.slug) !== -1 && have.indexOf(a.slug) === -1;
+              });
+              if (!missing.length) { apps = mine; renderApps(); return; }
+              // Cria a linha só dos aplicativos liberados que ainda não existem
+              // (ex.: admin acabou de liberar um app novo para este revendedor).
+              var rows = missing.map(function (a) {
+                return { owner_id: state.user.id, slug: a.slug, name: a.slug === "norte-tv" && state.me ? (state.me.app_name || a.name) : a.name,
+                  color: a.color, banner_enabled: a.banner_enabled, dns_ids: [],
+                  logo_url: a.slug === "norte-tv" && state.me ? (state.me.logo_url || null) : null };
+              });
+              sb.from("iptv_apps").insert(rows).select().then(function (r2) {
+                apps = mine.concat((!r2.error && r2.data && r2.data.length) ? visibleApps(r2.data) : rows);
+                renderApps();
+              });
             });
         }
         function startAppEdit(a) {
+          if (!a || !appLiberado(a.slug)) { toast("Este aplicativo não está liberado para você. Fale com o administrador."); return; }
           if (state.me && state.me.blocked) { toast("Seu acesso está bloqueado, fale com o Norte TV."); return; }
           editingApp = a; pendingLogoUrl = a.logo_url || null;
           $("appEditorTitle").textContent = "Editar aplicativo — " + a.name;
@@ -1984,6 +2045,7 @@
         });
         $("aSave").addEventListener("click", function () {
           if (!editingApp) return;
+          if (!appLiberado(editingApp.slug)) { setMsg("appMsg", "Este aplicativo não está liberado para você. Fale com o administrador."); return; }
           var name = $("aName").value.trim();
           if (!name) { setMsg("appMsg", "O nome do aplicativo não pode ficar vazio."); return; }
           var dnsIds = Array.prototype.map.call($("aDnsChecks").querySelectorAll("input:checked"), function (c) { return c.value; });
@@ -2014,10 +2076,22 @@
           var box = $("rAppsChecks");
           if (!box) return;
           box.innerHTML = DEFAULT_APPS.map(function (a) {
-            return '<label><input type="checkbox" value="' + esc(a.name) + '" checked /> ' + esc(a.name) + '</label>';
+            return '<label><input type="checkbox" value="' + esc(a.slug) + '" /> ' + esc(a.name) + '</label>';
           }).join("");
         }
         renderRevAppsChecks();
+        var rEmailEl = $("rEmail");
+        if (rEmailEl) rEmailEl.addEventListener("change", function () {
+          var email = rEmailEl.value.trim().toLowerCase();
+          var existing = (state.resellers || []).filter(function (r) { return (r.email || "").toLowerCase() === email; })[0];
+          if (!existing) return;
+          var lib = (existing.apps_liberados || []).map(slugForAppValue).filter(Boolean);
+          $("rAppsChecks").querySelectorAll("input[type=checkbox]").forEach(function (c) {
+            c.checked = lib.indexOf(c.value) !== -1;
+          });
+          if (existing.plano) $("rPlano").value = existing.plano === "vitalicio" ? "vitalicio" : "mensal";
+          if (existing.creditos != null) $("rCreditos").value = existing.creditos;
+        });
         var formRev = $("formRevCadastro");
         if (formRev) formRev.addEventListener("submit", function (e) {
           e.preventDefault();
@@ -2116,6 +2190,7 @@
           moveNodes();
           var navRev = $("navRevendedores");
           if (navRev) navRev.classList.toggle("hidden", !state.isAdmin);
+          applyAppsGate();
           if (state.me) loadApps();
           navShow("dashboard");
         };

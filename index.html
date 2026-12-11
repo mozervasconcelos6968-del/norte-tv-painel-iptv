@@ -491,7 +491,7 @@
 
           <div class="card hidden" id="cardApps">
             <div class="sec-head"><h2>Aplicativos</h2><span class="count" id="appsCount"></span></div>
-            <p class="sub">Aqui aparecem só os <b>aplicativos liberados para você</b> pelo administrador. Cada aplicativo tem a <b>logo própria, separada</b>: trocar a logo de um não mexe nos outros. A logo do aplicativo Norte TV também vale como marca no app dos seus clientes.</p>
+            <p class="sub">Aqui aparecem só os <b>aplicativos liberados para você</b> pelo administrador (só aplicativos que usam o painel — aplicativo universal não entra aqui). Cada aplicativo tem a <b>logo própria, separada</b>: trocar a logo de um não mexe nos outros. O <b>código de identificação</b> de cada aplicativo vai gravado dentro do app montado: é por esse código que o painel reconhece qual é o aplicativo, qual logo mostrar e quais DNS usar. A logo do aplicativo Norte TV também vale como marca no app dos seus clientes.</p>
             <div class="msg" id="appsWarn" role="status"></div>
             <div class="appsgrid" id="appsGrid"><div class="loading">Carregando aplicativos…</div></div>
             <div class="newbox hidden" id="appEditor">
@@ -708,6 +708,19 @@
               <div class="checkrow" id="rAppsChecks"></div>
               <div class="msg" id="revCadMsg" role="status"></div>
               <div class="btnrow"><button class="btn gold" type="submit" id="btnRevCadastro">Cadastrar revenda</button></div>
+            </form>
+          </div>
+          <div class="card" id="cardAppVendido">
+            <h2>Cadastrar aplicativo vendido</h2>
+            <p class="sub">Cada venda é um <b>aplicativo próprio</b> no painel (só aplicativo que usa o painel — universal não entra). Primeiro cadastre o revendedor acima; depois cadastre aqui o aplicativo vendido para ele: o painel gera o <b>código de identificação</b> pelo nome, já libera o aplicativo para esse revendedor e esse código vai gravado dentro do app montado — é por ele que o painel reconhece o aplicativo, a logo e as DNS.</p>
+            <form id="formAppVendido" novalidate>
+              <div class="grid2">
+                <label class="f"><span>Nome do aplicativo vendido</span><input type="text" id="sAppName" maxlength="40" autocomplete="off" placeholder="Ex.: IBO do João" /></label>
+                <label class="f"><span>Modelo base</span><select id="sAppModel"></select></label>
+                <label class="f"><span>Revendedor dono</span><select id="sAppOwner"></select></label>
+              </div>
+              <div class="msg" id="soldAppMsg" role="status"></div>
+              <div class="btnrow"><button class="btn gold" type="submit" id="btnSoldApp">Cadastrar aplicativo vendido</button></div>
             </form>
           </div>
           <div class="card">
@@ -1718,7 +1731,7 @@
             '<div class="meta">' + esc(r.email || "") + (r.whatsapp ? " · WhatsApp " + esc(r.whatsapp) : "") + '</div>' +
             '<div class="meta">Marca: ' + esc(r.app_name || "NORTE TV") + '</div>' +
             '<div class="meta">Plano: <b>' + (r.plano === "vitalicio" ? "Vitalício ♾" : "Mensal") + '</b></div>' +
-            '<div class="meta">Créditos: <b>' + (r.creditos == null ? "— (migração v5 pendente)" : esc(r.creditos)) + '</b>' + ((r.apps_liberados && r.apps_liberados.length) ? ' · Apps liberados: ' + esc(r.apps_liberados.map(function (v) { var m = { "norte-tv": "Norte TV", "ntv-futebol": "NTv Futebol", "cinemax-tv": "Cinemax TV" }; return m[String(v).trim().toLowerCase()] || v; }).join(", ")) : ' · Apps liberados: nenhum') + '</div>' +
+            '<div class="meta">Créditos: <b>' + (r.creditos == null ? "— (migração v5 pendente)" : esc(r.creditos)) + '</b>' + ((r.apps_liberados && r.apps_liberados.length) ? ' · Apps liberados: ' + esc(r.apps_liberados.map(function (v) { var m = { "norte-tv": "Norte TV", "ntv-futebol": "NTv Futebol", "cinemax-tv": "Cinemax TV", "ibo": "IBO", "smart-player": "Smart Player" }; return m[String(v).trim().toLowerCase()] || v; }).join(", ")) : ' · Apps liberados: nenhum') + '</div>' +
             '<div class="meta">' + counts + '</div></div>' +
             '<span class="chip ' + (r.blocked ? "off" : "on") + '">' + (r.blocked ? "Bloqueado" : "Ativo") + '</span></div>' +
             '<div class="acts">' +
@@ -1804,7 +1817,9 @@
         var DEFAULT_APPS = [
           { slug: "norte-tv", name: "Norte TV", color: "#d4a017", banner_enabled: true, dns_ids: [], logo_url: null },
           { slug: "ntv-futebol", name: "NTv Futebol", color: "#22c55e", banner_enabled: true, dns_ids: [], logo_url: null },
-          { slug: "cinemax-tv", name: "Cinemax TV", color: "#e5b80b", banner_enabled: false, dns_ids: [], logo_url: null }
+          { slug: "cinemax-tv", name: "Cinemax TV", color: "#e5b80b", banner_enabled: false, dns_ids: [], logo_url: null },
+          { slug: "ibo", name: "IBO", color: "#e50914", banner_enabled: false, dns_ids: [], logo_url: null },
+          { slug: "smart-player", name: "Smart Player", color: "#2563eb", banner_enabled: false, dns_ids: [], logo_url: null }
         ];
         var apps = [], appsTable = false, editingApp = null, pendingLogoUrl = null;
         var currentNav = "dashboard";
@@ -1821,20 +1836,29 @@
           for (var i = 0; i < DEFAULT_APPS.length; i++) {
             if (DEFAULT_APPS[i].slug === t || DEFAULT_APPS[i].name.toLowerCase() === t) return DEFAULT_APPS[i].slug;
           }
+          // Código de aplicativo vendido (ex.: "ibo-joao"): slug próprio,
+          // gerado no cadastro da venda e gravado dentro do app montado.
+          if (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(t)) return t;
           return null;
         }
         function liberatedSlugs() {
-          if (state.isAdmin) return DEFAULT_APPS.map(function (a) { return a.slug; });
           var raw = (state.me && state.me.apps_liberados) || [];
           var out = [];
           (Array.isArray(raw) ? raw : []).forEach(function (v) {
             var slug = slugForAppValue(v);
             if (slug && out.indexOf(slug) === -1) out.push(slug);
           });
+          if (state.isAdmin) {
+            DEFAULT_APPS.forEach(function (a) { if (out.indexOf(a.slug) === -1) out.push(a.slug); });
+          }
           return out;
         }
-        function appLiberado(slug) { return liberatedSlugs().indexOf(slug) !== -1; }
+        function appLiberado(slug) {
+          if (state.isAdmin) return true;
+          return liberatedSlugs().indexOf(slug) !== -1;
+        }
         function visibleApps(list) {
+          if (state.isAdmin) return (list || []).slice();
           var lib = liberatedSlugs();
           return (list || []).filter(function (a) { return lib.indexOf(a.slug) !== -1; });
         }
@@ -1951,12 +1975,22 @@
             }).filter(Boolean);
             return '<div class="appcard"><div class="applogo" style="border:2px solid ' + esc(a.color || "#d4a017") + '">' + logo + '</div>' +
               '<h3>' + esc(a.name) + '</h3>' +
+              '<div class="meta" style="color:var(--ink-2);font-size:13.5px;">Código: <span class="mono">' + esc(a.slug) + '</span></div>' +
               '<div class="meta" style="color:var(--ink-2);font-size:13.5px;">Banner ' + (a.banner_enabled ? "ligado" : "desligado") +
               (dnsNames.length ? ' · DNS: ' + esc(dnsNames.join(", ")) : "") + '</div>' +
-              '<div class="btnrow" style="justify-content:center;"><button type="button" class="btn ghost sm" data-app="' + i + '">Editar logo e dados</button></div></div>';
+              '<div class="btnrow" style="justify-content:center;"><button type="button" class="btn ghost sm" data-copy-code="' + esc(a.slug) + '">Copiar código</button>' +
+              '<button type="button" class="btn ghost sm" data-app="' + i + '">Editar logo e dados</button></div></div>';
           }).join("");
           $("appsGrid").querySelectorAll("button[data-app]").forEach(function (b) {
             b.addEventListener("click", function () { startAppEdit(apps[Number(b.getAttribute("data-app"))]); });
+          });
+          $("appsGrid").querySelectorAll("button[data-copy-code]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var code = b.getAttribute("data-copy-code");
+              var done = function () { toast("Código copiado: " + code); };
+              if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, function () { dlFallbackCopy(code); done(); });
+              else { dlFallbackCopy(code); done(); }
+            });
           });
           applyAppsGate();
           renderDashboard();
@@ -2080,6 +2114,94 @@
           }).join("");
         }
         renderRevAppsChecks();
+
+        // ---------- Cadastro de aplicativo vendido (admin) ----------
+        // Cada venda é um aplicativo próprio: o código de identificação
+        // (slug) nasce do nome, é único, fica liberado para o revendedor
+        // dono e vai gravado dentro do app montado.
+        function soldAppCodeBase(name) {
+          var s = String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/-+/g, "-");
+          return s;
+        }
+        function renderSoldAppForm() {
+          var modelSel = $("sAppModel"), ownerSel = $("sAppOwner");
+          if (modelSel && !modelSel.options.length) {
+            modelSel.innerHTML = DEFAULT_APPS.map(function (a) {
+              return '<option value="' + esc(a.slug) + '">' + esc(a.name) + '</option>';
+            }).join("");
+          }
+          if (ownerSel) {
+            var cur = ownerSel.value;
+            var revs = state.resellers || [];
+            ownerSel.innerHTML = revs.length
+              ? revs.map(function (r) {
+                  return '<option value="' + esc(r.user_id) + '">' + esc(r.name || r.email || r.user_id) + (r.email ? " (" + esc(r.email) + ")" : "") + '</option>';
+                }).join("")
+              : '<option value="">Nenhum revendedor cadastrado ainda</option>';
+            if (cur) ownerSel.value = cur;
+          }
+        }
+        renderSoldAppForm();
+        var formSold = $("formAppVendido");
+        if (formSold) formSold.addEventListener("submit", function (e) {
+          e.preventDefault();
+          setMsg("soldAppMsg", "");
+          if (!state.isAdmin) { setMsg("soldAppMsg", "Só o administrador cadastra aplicativo vendido."); return; }
+          var name = $("sAppName").value.trim();
+          var modelSlug = $("sAppModel").value;
+          var ownerId = $("sAppOwner").value;
+          var model = DEFAULT_APPS.filter(function (a) { return a.slug === modelSlug; })[0] || DEFAULT_APPS[0];
+          var owner = (state.resellers || []).filter(function (r) { return r.user_id === ownerId; })[0];
+          if (!name) { setMsg("soldAppMsg", "Digite o nome do aplicativo vendido (ex.: IBO do João)."); return; }
+          if (!owner) { setMsg("soldAppMsg", "Primeiro cadastre o revendedor; depois cadastre o aplicativo vendido para ele."); return; }
+          var base = soldAppCodeBase(name);
+          if (!base) { setMsg("soldAppMsg", "Use letras ou números no nome para gerar o código."); return; }
+          var btn = $("btnSoldApp"); btn.disabled = true; btn.textContent = "Cadastrando…";
+          var finish = function (msg, ok) {
+            btn.disabled = false; btn.textContent = "Cadastrar aplicativo vendido";
+            setMsg("soldAppMsg", msg, ok ? "ok" : "err");
+            if (ok) { $("sAppName").value = ""; loadAdmin(); toast("Aplicativo vendido cadastrado"); }
+          };
+          // Códigos já usados: aplicativos existentes + liberados de todos.
+          sb.from("iptv_apps").select("slug").then(function (res) {
+            var used = {};
+            ((res && res.data) || []).forEach(function (a) { used[String(a.slug).toLowerCase()] = true; });
+            (state.resellers || []).forEach(function (r) {
+              (Array.isArray(r.apps_liberados) ? r.apps_liberados : []).forEach(function (v) {
+                var s = slugForAppValue(v); if (s) used[s] = true;
+              });
+            });
+            var code = base, n = 2;
+            while (used[code]) { code = base + "-" + n; n++; }
+            var liberadosAntes = Array.isArray(owner.apps_liberados) ? owner.apps_liberados.slice() : [];
+            var liberados = liberadosAntes.map(slugForAppValue).filter(Boolean);
+            if (liberados.indexOf(code) === -1) liberados.push(code);
+            // 1) Libera o código para o revendedor dono.
+            sb.from("iptv_resellers").update({ apps_liberados: liberados }).eq("user_id", owner.user_id).then(function (r1) {
+              if (r1.error) { finish(friendlyError(r1.error)); return; }
+              // 2) Cria o aplicativo próprio dele no painel.
+              sb.from("iptv_apps").insert({
+                owner_id: owner.user_id, slug: code, name: name,
+                color: model.color, banner_enabled: model.banner_enabled,
+                dns_ids: [], logo_url: null
+              }).select().then(function (r2) {
+                if (r2.error) {
+                  // Desfaz a liberação para não deixar código órfão.
+                  sb.from("iptv_resellers").update({ apps_liberados: liberadosAntes }).eq("user_id", owner.user_id).then(function () {
+                    finish("Não consegui criar o aplicativo: " + friendlyError(r2.error) +
+                      " Se for erro de permissão, a migração v7 ainda precisa ser aplicada no servidor.");
+                  });
+                  return;
+                }
+                owner.apps_liberados = liberados;
+                finish("Aplicativo cadastrado para " + (owner.name || owner.email) +
+                  " (modelo " + model.name + "). Código de identificação: " + code +
+                  " — esse código vai gravado dentro do app montado; é por ele que o painel reconhece o aplicativo, a logo e as DNS. O revendedor já pode trocar a logo e cadastrar as DNS dele.", true);
+              });
+            });
+          });
+        });
         var rEmailEl = $("rEmail");
         if (rEmailEl) rEmailEl.addEventListener("change", function () {
           var email = rEmailEl.value.trim().toLowerCase();
@@ -2182,7 +2304,7 @@
         // ---------- ganchos: manter dashboard/menu atualizados ----------
         ["renderClients","renderDns","renderResellers","renderPedidos"].forEach(function (fn) {
           var orig = window[fn];
-          if (typeof orig === "function") window[fn] = function () { var r = orig.apply(this, arguments); try { renderDashboard(); } catch (e) {} return r; };
+          if (typeof orig === "function") window[fn] = function () { var r = orig.apply(this, arguments); try { renderDashboard(); renderSoldAppForm(); } catch (e) {} return r; };
         });
         var origEnter = enterApp;
         enterApp = function () {

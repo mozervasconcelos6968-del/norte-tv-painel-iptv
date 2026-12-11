@@ -733,7 +733,7 @@
           </div>
           <div class="card">
             <div class="sec-head"><h2>Revendedores de IPTV</h2><span class="count" id="resellersCount"></span></div>
-            <p class="sub">Aqui aparecem só as contagens de clientes e de MACs de cada revendedor — as listas de clientes e de MACs são privadas e não aparecem neste painel. Bloquear um revendedor corta o acesso dos clientes dele no app. Excluir tira o status de revendedor e os clientes e MACs dele somem junto (a conta de login continua existindo).</p>
+            <p class="sub">Aqui aparecem só as contagens de clientes e de MACs de cada revendedor — as listas de clientes e de MACs são privadas e não aparecem neste painel. Bloquear um revendedor corta o acesso dos clientes dele no app. Excluir um revendedor apaga TUDO dele: clientes, MACs, DNS, aplicativos e o cadastro de revendedor — sem volta (a conta de login continua existindo, mas sem acesso a nada).</p>
             <div class="msg" id="adminMsg" role="status"></div>
             <div id="resellersList"><div class="loading">Carregando revendedores…</div></div>
           </div>
@@ -1745,7 +1745,7 @@
             '<div class="acts">' +
               '<button type="button" class="btn ghost sm" data-act="creditos">+ Créditos</button>' +
               '<button type="button" class="btn ghost sm" data-act="toggle">' + (r.blocked ? "Desbloquear" : "Bloquear") + '</button>' +
-              '<button type="button" class="btn danger sm" data-act="del">Excluir revendedor</button>' +
+              (mine ? "" : '<button type="button" class="btn danger sm" data-act="del">Excluir revendedor</button>') +
             '</div></div>';
         }).join("");
         $("resellersList").querySelectorAll(".item").forEach(function (item) {
@@ -1767,18 +1767,29 @@
             toast(r.blocked ? "Revendedor bloqueado — os clientes dele param de entrar no app" : "Revendedor desbloqueado");
           });
         } else if (act === "del") {
-          openConfirm("Excluir revendedor?", "Excluir “" + (r.name || r.email) + "” como revendedor de IPTV? Os clientes e MACs dele somem junto. A conta de login dele continua existindo.", "Excluir", function () {
-            sb.from("iptv_resellers").delete().eq("user_id", id).then(function (res) {
-              if (res.error) { setMsg("adminMsg", friendlyError(res.error)); return; }
-              state.resellers = state.resellers.filter(function (x) { return x.user_id !== id; });
-              if (state.me && state.me.user_id === id) {
-                state.me = null;
-                $("tabReseller").classList.add("hidden");
-                show($("ownRowCard"));
-                setPane("admin");
+          if (state.user && id === state.user.id) { setMsg("adminMsg", "Você não pode excluir a si mesmo."); return; }
+          openConfirm("Excluir revendedor e tudo dele?",
+            "Excluir “" + (r.name || r.email) + "” apaga TUDO dele: clientes finais, MACs, DNS, aplicativos, pedido e o cadastro de revendedor. Os clientes dele param de entrar no app. Isso não tem volta. A conta de login continua existindo, mas sem acesso a nada no painel.",
+            "Excluir tudo", function () {
+            setMsg("adminMsg", "");
+            // Exclusão completa no banco (migração v10): apaga filhos e o
+            // registro numa função só do admin. Sem a v10, nada é apagado
+            // pela metade — avisa e mantém o revendedor.
+            sb.rpc("iptv_admin_delete_reseller", { p_user_id: id }).then(function (res) {
+              if (res.error) {
+                var m = (res.error.message || "") + " " + (res.error.code || "");
+                if (m.indexOf("iptv_admin_delete_reseller") !== -1 || m.indexOf("PGRST202") !== -1 || m.indexOf("42883") !== -1) {
+                  setMsg("adminMsg", "A exclusão completa ainda não foi ativada no banco (migração v10 pendente). Nada foi apagado.");
+                } else {
+                  setMsg("adminMsg", friendlyError(res.error));
+                }
+                return;
               }
+              state.resellers = state.resellers.filter(function (x) { return x.user_id !== id; });
+              delete state.stats[id];
               renderResellers();
-              toast("Revendedor excluído");
+              loadAdmin();
+              toast("Revendedor excluído — tudo dele foi apagado");
             });
           });
         }

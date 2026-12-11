@@ -1739,7 +1739,7 @@
             '<div class="meta">' + esc(r.email || "") + (r.whatsapp ? " · WhatsApp " + esc(r.whatsapp) : "") + '</div>' +
             '<div class="meta">Marca: ' + esc(r.app_name || "NORTE TV") + '</div>' +
             '<div class="meta">Plano: <b>' + (r.plano === "vitalicio" ? "Vitalício ♾" : "Mensal") + '</b></div>' +
-            '<div class="meta">Créditos: <b>' + (r.creditos == null ? "— (migração v5 pendente)" : esc(r.creditos)) + '</b>' + ((r.apps_liberados && r.apps_liberados.length) ? ' · Apps liberados: ' + esc(r.apps_liberados.map(function (v) { var m = { "norte-tv": "Norte TV", "ntv-futebol": "NTv Futebol", "cinemax-tv": "Cinemax TV", "ibo": "IBO", "smart-player": "Smart Player" }; return m[String(v).trim().toLowerCase()] || v; }).join(", ")) : ' · Apps liberados: nenhum') + '</div>' +
+            '<div class="meta">Créditos: <b>' + (r.creditos == null ? "— (migração v5 pendente)" : esc(r.creditos)) + '</b>' + ((r.apps_liberados && r.apps_liberados.filter(function (v) { return String(v).trim().toLowerCase() !== "cinemax-tv" && String(v).trim().toLowerCase() !== "cinemax tv"; }).length) ? ' · Apps liberados: ' + esc(r.apps_liberados.filter(function (v) { return String(v).trim().toLowerCase() !== "cinemax-tv" && String(v).trim().toLowerCase() !== "cinemax tv"; }).map(function (v) { var m = { "norte-tv": "Norte TV", "ntv-futebol": "NTv Futebol", "ibo": "IBO", "smart-player": "Smart Player" }; return m[String(v).trim().toLowerCase()] || v; }).join(", ")) : ' · Apps liberados: nenhum') + '</div>' +
             '<div class="meta">' + counts + '</div></div>' +
             '<span class="chip ' + (r.blocked ? "off" : "on") + '">' + (r.blocked ? "Bloqueado" : "Ativo") + '</span></div>' +
             '<div class="acts">' +
@@ -1825,7 +1825,6 @@
         var DEFAULT_APPS = [
           { slug: "norte-tv", name: "Norte TV", color: "#d4a017", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "2582482", download_url: "https://is.gd/WuHEX5" },
           { slug: "ntv-futebol", name: "NTv Futebol", color: "#22c55e", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "5185416", download_url: "https://is.gd/aNrz4I" },
-          { slug: "cinemax-tv", name: "Cinemax TV", color: "#e5b80b", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "5079999", download_url: "https://is.gd/8qMsM8" },
           { slug: "ibo", name: "IBO", color: "#e50914", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "1310428", download_url: "https://is.gd/Jg8kL4" },
           { slug: "smart-player", name: "Smart Player", color: "#2563eb", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "3200612", download_url: "https://is.gd/qkdcxZ" }
         ];
@@ -1855,6 +1854,9 @@
         // aqui o painel já filtra tudo o que mostra e oferece para escolha.
         function slugForAppValue(v) {
           var t = String(v == null ? "" : v).trim().toLowerCase();
+          // Cinemax TV removido da lista (Norte TV, 2026-12-11): mesmo que
+          // ainda exista linha/liberação antiga no banco, não aparece mais.
+          if (t === "cinemax-tv" || t === "cinemax tv") return null;
           for (var i = 0; i < DEFAULT_APPS.length; i++) {
             if (DEFAULT_APPS[i].slug === t || DEFAULT_APPS[i].name.toLowerCase() === t) return DEFAULT_APPS[i].slug;
           }
@@ -1880,9 +1882,10 @@
           return liberatedSlugs().indexOf(slug) !== -1;
         }
         function visibleApps(list) {
-          if (state.isAdmin) return (list || []).slice();
+          var base = (list || []).filter(function (a) { return a && a.slug !== "cinemax-tv"; });
+          if (state.isAdmin) return base.slice();
           var lib = liberatedSlugs();
-          return (list || []).filter(function (a) { return lib.indexOf(a.slug) !== -1; });
+          return base.filter(function (a) { return lib.indexOf(a.slug) !== -1; });
         }
         function appNameForSlug(slug) {
           var a = DEFAULT_APPS.filter(function (x) { return x.slug === slug; })[0];

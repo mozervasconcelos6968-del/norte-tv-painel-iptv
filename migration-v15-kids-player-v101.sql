@@ -4,14 +4,13 @@
 --
 -- - Link de download do modelo kids-player passa a ser o da v1.0.1:
 --   https://is.gd/AZh7ZA
--- - O código Downloader antigo (5565601) apontava para a v1.0.0 e foi
---   limpo para não baixar a versão errada; gravar o código novo da
---   v1.0.1 aqui quando ele for criado no aftv.news.
+-- - Código Downloader da v1.0.1: 8826704 (substitui o antigo 5565601,
+--   que apontava para a v1.0.0).
 -- - NÃO mexe em iptv_resolve_login, créditos/planos nem liberações.
 
 update public.iptv_apps
 set download_url = 'https://is.gd/AZh7ZA',
-    downloader_code = ''
+    downloader_code = '8826704'
 where slug = 'kids-player';
 
 select slug, name, banner_enabled, downloader_code, download_url, count(*) as linhas

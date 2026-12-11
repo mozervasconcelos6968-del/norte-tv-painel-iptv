@@ -1847,7 +1847,8 @@
 
         // ---------- Regra de acesso aos aplicativos (Norte TV, 2026-12-11) ----------
         // Revendedor só vê/usa os aplicativos que comprou ou que o admin
-        // liberou para ele (iptv_resellers.apps_liberados). O admin vê todos.
+        // liberou para ele (iptv_resellers.apps_liberados). O admin vê só
+        // os aplicativos modelo padrão, nunca os vendidos dos revendedores.
         // apps_liberados guarda os slugs; valores antigos com o NOME do app
         // ("Norte TV") também são aceitos e convertidos para o slug.
         // A trava de verdade no servidor é a migração v6 (RLS em iptv_apps);
@@ -1873,7 +1874,9 @@
             if (slug && out.indexOf(slug) === -1) out.push(slug);
           });
           if (state.isAdmin) {
-            DEFAULT_APPS.forEach(function (a) { if (out.indexOf(a.slug) === -1) out.push(a.slug); });
+            // Admin: só os modelos padrão contam como liberados na lista
+            // dele (apps vendidos dos revendedores não aparecem).
+            return DEFAULT_APPS.map(function (a) { return a.slug; });
           }
           return out;
         }
@@ -1881,9 +1884,18 @@
           if (state.isAdmin) return true;
           return liberatedSlugs().indexOf(slug) !== -1;
         }
+        // Regra de exibição (Norte TV, 2026-12-11): no painel do ADMIN só
+        // aparecem os aplicativos MODELO padrão (DEFAULT_APPS); os apps
+        // vendidos dos revendedores (slugs próprios, ex.: ibo-joao) nunca
+        // aparecem na lista dele. O revendedor vê só os liberados para ele,
+        // incluindo o aplicativo vendido dele. É só exibição: nada é
+        // apagado do banco e o cadastro de aplicativo vendido continua.
         function visibleApps(list) {
           var base = (list || []).filter(function (a) { return a && a.slug !== "cinemax-tv"; });
-          if (state.isAdmin) return base.slice();
+          if (state.isAdmin) {
+            var modelos = DEFAULT_APPS.map(function (a) { return a.slug; });
+            return base.filter(function (a) { return modelos.indexOf(a.slug) !== -1; });
+          }
           var lib = liberatedSlugs();
           return base.filter(function (a) { return lib.indexOf(a.slug) !== -1; });
         }

@@ -511,6 +511,11 @@
               <label class="f"><span>Banner automático</span>
                 <select id="aBanner"><option value="1">Ligado</option><option value="0">Desligado</option></select>
               </label>
+              <div class="grid2">
+                <label class="f"><span>Código Downloader</span><input type="text" id="aDownloader" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="Ex.: 3200612" /></label>
+                <label class="f"><span>Link de download (APK)</span><input type="url" id="aDownloadUrl" maxlength="300" autocomplete="off" placeholder="Ex.: https://is.gd/xxxxxx" /></label>
+              </div>
+              <p class="sub">É esse código Downloader e esse link que aparecem no cartão do aplicativo, para baixar direto.</p>
               <div class="msg" id="appMsg" role="status"></div>
               <div class="btnrow">
                 <button type="button" class="btn gold" id="aSave">Salvar aplicativo</button>
@@ -719,6 +724,8 @@
                 <label class="f"><span>Modelo base</span><select id="sAppModel"></select></label>
                 <label class="f"><span>Revendedor dono</span><select id="sAppOwner"></select></label>
                 <label class="f"><span>Código do aplicativo (veio do site)</span><input type="text" id="sAppCode" maxlength="60" autocomplete="off" placeholder="Ex.: ibo-joao-4821 (opcional)" /><small class="sub">Cole o código que veio na especificação do site/WhatsApp. Se deixar vazio, o painel gera o código pelo nome.</small></label>
+                <label class="f"><span>Código Downloader</span><input type="text" id="sAppDownloader" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="Ex.: 3200612 (opcional)" /></label>
+                <label class="f"><span>Link de download (APK)</span><input type="url" id="sAppDownloadUrl" maxlength="300" autocomplete="off" placeholder="Ex.: https://is.gd/xxxxxx (opcional)" /><small class="sub">Downloader e link aparecem no cartão do aplicativo, para baixar direto. Pode preencher depois, editando o aplicativo.</small></label>
               </div>
               <div class="msg" id="soldAppMsg" role="status"></div>
               <div class="btnrow"><button class="btn gold" type="submit" id="btnSoldApp">Cadastrar aplicativo vendido</button></div>
@@ -1816,12 +1823,26 @@
       // créditos são só controle do admin e nunca travam cadastro de cliente.
       (function () {
         var DEFAULT_APPS = [
-          { slug: "norte-tv", name: "Norte TV", color: "#d4a017", banner_enabled: true, dns_ids: [], logo_url: null },
-          { slug: "ntv-futebol", name: "NTv Futebol", color: "#22c55e", banner_enabled: true, dns_ids: [], logo_url: null },
-          { slug: "cinemax-tv", name: "Cinemax TV", color: "#e5b80b", banner_enabled: false, dns_ids: [], logo_url: null },
-          { slug: "ibo", name: "IBO", color: "#e50914", banner_enabled: false, dns_ids: [], logo_url: null },
-          { slug: "smart-player", name: "Smart Player", color: "#2563eb", banner_enabled: false, dns_ids: [], logo_url: null }
+          { slug: "norte-tv", name: "Norte TV", color: "#d4a017", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "2582482", download_url: "https://is.gd/WuHEX5" },
+          { slug: "ntv-futebol", name: "NTv Futebol", color: "#22c55e", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "5185416", download_url: "https://is.gd/aNrz4I" },
+          { slug: "cinemax-tv", name: "Cinemax TV", color: "#e5b80b", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "5079999", download_url: "https://is.gd/8qMsM8" },
+          { slug: "ibo", name: "IBO", color: "#e50914", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "1310428", download_url: "https://is.gd/Jg8kL4" },
+          { slug: "smart-player", name: "Smart Player", color: "#2563eb", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "3200612", download_url: "https://is.gd/qkdcxZ" }
         ];
+        // Downloader/link do aplicativo: o que está salvo na linha dele;
+        // nos modelos padrão, o já conhecido entra como exibição inicial
+        // (a migração v8 grava no banco onde estiver vazio).
+        function appDownload(a) {
+          var d = DEFAULT_APPS.filter(function (x) { return x.slug === a.slug; })[0] || {};
+          return {
+            code: String(a.downloader_code || d.downloader_code || "").trim(),
+            url: String(a.download_url || d.download_url || "").trim()
+          };
+        }
+        function downloadColsMissing(err) {
+          var m = String((err && (err.message || err.details || err.hint)) || err || "").toLowerCase();
+          return m.indexOf("download_url") !== -1 || m.indexOf("downloader_code") !== -1;
+        }
         var apps = [], appsTable = false, editingApp = null, pendingLogoUrl = null;
         var currentNav = "dashboard";
 
@@ -1974,12 +1995,26 @@
               var d = (state.dnsList || []).filter(function (x) { return x.id === id; })[0];
               return d ? (d.label || d.dns) : null;
             }).filter(Boolean);
+            var dl = appDownload(a);
+            var dlHtml = (dl.code || dl.url)
+              ? '<div class="meta" style="color:var(--ink-2);font-size:13.5px;">' +
+                (dl.code ? 'Downloader: <span class="mono">' + esc(dl.code) + '</span>' : "") +
+                (dl.code && dl.url ? ' · ' : "") +
+                (dl.url ? 'Link: <a href="' + esc(dl.url) + '" target="_blank" rel="noopener">' + esc(dl.url) + '</a>' : "") +
+                '</div>'
+              : '<div class="meta" style="color:var(--ink-2);font-size:13.5px;">Downloader/link ainda não cadastrados</div>';
+            var dlBtns =
+              (dl.code ? '<button type="button" class="btn ghost sm" data-copy-value="' + esc(dl.code) + '" data-copy-label="Código Downloader">Copiar Downloader</button>' : "") +
+              (dl.url ? '<button type="button" class="btn ghost sm" data-copy-value="' + esc(dl.url) + '" data-copy-label="Link de download">Copiar link</button>' +
+                        '<a class="btn ghost sm" href="' + esc(dl.url) + '" target="_blank" rel="noopener">Baixar direto</a>' : "");
             return '<div class="appcard"><div class="applogo" style="border:2px solid ' + esc(a.color || "#d4a017") + '">' + logo + '</div>' +
               '<h3>' + esc(a.name) + '</h3>' +
               '<div class="meta" style="color:var(--ink-2);font-size:13.5px;">Código: <span class="mono">' + esc(a.slug) + '</span></div>' +
+              dlHtml +
               '<div class="meta" style="color:var(--ink-2);font-size:13.5px;">Banner ' + (a.banner_enabled ? "ligado" : "desligado") +
               (dnsNames.length ? ' · DNS: ' + esc(dnsNames.join(", ")) : "") + '</div>' +
-              '<div class="btnrow" style="justify-content:center;"><button type="button" class="btn ghost sm" data-copy-code="' + esc(a.slug) + '">Copiar código</button>' +
+              '<div class="btnrow" style="justify-content:center;flex-wrap:wrap;"><button type="button" class="btn ghost sm" data-copy-code="' + esc(a.slug) + '">Copiar código</button>' +
+              dlBtns +
               '<button type="button" class="btn ghost sm" data-app="' + i + '">Editar logo e dados</button></div></div>';
           }).join("");
           $("appsGrid").querySelectorAll("button[data-app]").forEach(function (b) {
@@ -1991,6 +2026,15 @@
               var done = function () { toast("Código copiado: " + code); };
               if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, function () { dlFallbackCopy(code); done(); });
               else { dlFallbackCopy(code); done(); }
+            });
+          });
+          $("appsGrid").querySelectorAll("button[data-copy-value]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var value = b.getAttribute("data-copy-value");
+              var label = b.getAttribute("data-copy-label") || "Copiado";
+              var done = function () { toast(label + " copiado: " + value); };
+              if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(done, function () { dlFallbackCopy(value); done(); });
+              else { dlFallbackCopy(value); done(); }
             });
           });
           applyAppsGate();
@@ -2045,6 +2089,9 @@
           $("aName").value = a.name || "";
           $("aColor").value = /^#[0-9a-fA-F]{6}$/.test(a.color || "") ? a.color : "#d4a017";
           $("aBanner").value = a.banner_enabled ? "1" : "0";
+          var dlEdit = appDownload(a);
+          if ($("aDownloader")) $("aDownloader").value = dlEdit.code;
+          if ($("aDownloadUrl")) $("aDownloadUrl").value = dlEdit.url;
           if (pendingLogoUrl) { $("aLogoImg").src = pendingLogoUrl; show($("aLogoPrev")); } else hide($("aLogoPrev"));
           var checks = $("aDnsChecks");
           if ((state.dnsList || []).length) {
@@ -2084,7 +2131,9 @@
           var name = $("aName").value.trim();
           if (!name) { setMsg("appMsg", "O nome do aplicativo não pode ficar vazio."); return; }
           var dnsIds = Array.prototype.map.call($("aDnsChecks").querySelectorAll("input:checked"), function (c) { return c.value; });
-          var data = { name: name, color: $("aColor").value, banner_enabled: $("aBanner").value === "1", dns_ids: dnsIds, logo_url: pendingLogoUrl };
+          var data = { name: name, color: $("aColor").value, banner_enabled: $("aBanner").value === "1", dns_ids: dnsIds, logo_url: pendingLogoUrl,
+            downloader_code: ($("aDownloader") ? $("aDownloader").value.trim() : "") || null,
+            download_url: ($("aDownloadUrl") ? $("aDownloadUrl").value.trim() : "") || null };
           Object.keys(data).forEach(function (k) { editingApp[k] = data[k]; });
           var done = function (msg) {
             hide($("appEditor")); renderApps(); toast(msg);
@@ -2097,6 +2146,16 @@
           };
           if (appsTable && editingApp.id) {
             sb.from("iptv_apps").update(data).eq("id", editingApp.id).then(function (res) {
+              if (res.error && downloadColsMissing(res.error)) {
+                // Migração v8 ainda não aplicada: salva o resto sem quebrar.
+                var semDownload = Object.assign({}, data);
+                delete semDownload.downloader_code; delete semDownload.download_url;
+                sb.from("iptv_apps").update(semDownload).eq("id", editingApp.id).then(function (r2) {
+                  if (r2.error) { setMsg("appMsg", friendlyError(r2.error)); return; }
+                  done("Aplicativo salvo (Downloader/link: migração v8 pendente no servidor)");
+                });
+                return;
+              }
               if (res.error) { setMsg("appMsg", friendlyError(res.error)); return; }
               done("Aplicativo salvo");
             });
@@ -2164,7 +2223,10 @@
           var finish = function (msg, ok) {
             btn.disabled = false; btn.textContent = "Cadastrar aplicativo vendido";
             setMsg("soldAppMsg", msg, ok ? "ok" : "err");
-            if (ok) { $("sAppName").value = ""; if ($("sAppCode")) $("sAppCode").value = ""; loadAdmin(); toast("Aplicativo vendido cadastrado"); }
+            if (ok) { $("sAppName").value = ""; if ($("sAppCode")) $("sAppCode").value = "";
+              if ($("sAppDownloader")) $("sAppDownloader").value = "";
+              if ($("sAppDownloadUrl")) $("sAppDownloadUrl").value = "";
+              loadAdmin(); toast("Aplicativo vendido cadastrado"); }
           };
           // Códigos já usados: aplicativos existentes + liberados de todos.
           sb.from("iptv_apps").select("slug,owner_id").then(function (res) {
@@ -2196,11 +2258,24 @@
             sb.from("iptv_resellers").update({ apps_liberados: liberados }).eq("user_id", owner.user_id).then(function (r1) {
               if (r1.error) { finish(friendlyError(r1.error)); return; }
               // 2) Cria o aplicativo próprio dele no painel.
-              sb.from("iptv_apps").insert({
+              var novoApp = {
                 owner_id: owner.user_id, slug: code, name: name,
                 color: model.color, banner_enabled: model.banner_enabled,
-                dns_ids: [], logo_url: null
-              }).select().then(function (r2) {
+                dns_ids: [], logo_url: null,
+                downloader_code: ($("sAppDownloader") ? $("sAppDownloader").value.trim() : "") || null,
+                download_url: ($("sAppDownloadUrl") ? $("sAppDownloadUrl").value.trim() : "") || null
+              };
+              var avisoDownload = "";
+              var inserirApp = function (payload, jaTentouSemDownload) {
+              sb.from("iptv_apps").insert(payload).select().then(function (r2) {
+                if (r2.error && !jaTentouSemDownload && downloadColsMissing(r2.error)) {
+                  // Migração v8 ainda não aplicada: cadastra sem Downloader/link.
+                  var semDownload = Object.assign({}, payload);
+                  delete semDownload.downloader_code; delete semDownload.download_url;
+                  avisoDownload = " (Downloader/link não salvos: migração v8 pendente no servidor — preencha depois editando o aplicativo.)";
+                  inserirApp(semDownload, true);
+                  return;
+                }
                 if (r2.error) {
                   // Desfaz a liberação para não deixar código órfão.
                   sb.from("iptv_resellers").update({ apps_liberados: liberadosAntes }).eq("user_id", owner.user_id).then(function () {
@@ -2212,8 +2287,10 @@
                 owner.apps_liberados = liberados;
                 finish("Aplicativo cadastrado para " + (owner.name || owner.email) +
                   " (modelo " + model.name + "). Código de identificação: " + code +
-                  " — esse código vai gravado dentro do app montado; é por ele que o painel reconhece o aplicativo, a logo e as DNS. O revendedor já pode trocar a logo e cadastrar as DNS dele.", true);
+                  " — esse código vai gravado dentro do app montado; é por ele que o painel reconhece o aplicativo, a logo e as DNS. O revendedor já pode trocar a logo e cadastrar as DNS dele." + avisoDownload, true);
               });
+              };
+              inserirApp(novoApp, false);
             });
           });
         });

@@ -303,6 +303,34 @@
       .hidden { display: none !important; }
       .loading { color: var(--ink-3); padding: 26px 0; text-align: center; font-size: 15px; }
       a { color: var(--gold-ink); }
+
+      /* ===== v11: nova interface (modelo aprovado) ===== */
+      :root{--page-bg:#050b24;--card-bg:#0d1c49;--card-soft:#12245e;--ink:#fff;--ink-2:#c6d2f2;--ink-3:#9fb0d8;--line:#1e3a8a;--gold-ink:#e9bc45;--gold-soft:#2b230a;--ok:#5fd598;--ok-soft:#0d2e1f;--bad:#ff8a80;--bad-soft:#3a1414;color-scheme:dark}
+      .wrap{max-width:1240px}
+      #tabs,#resellerTabs{display:none!important}
+      .shell{display:grid;grid-template-columns:220px 1fr;gap:18px;align-items:start}
+      .sidenav{position:sticky;top:14px;background:var(--navy-deep);border:1px solid var(--line);border-radius:16px;padding:14px 10px;box-shadow:var(--shadow)}
+      .sidenav .sn-brand{color:#fff;font-weight:800;padding:4px 10px 12px;font-size:17px}
+      .sidenav .sn-brand em{color:var(--gold);font-style:normal}
+      .sidenav button{display:flex;width:100%;align-items:center;gap:9px;background:transparent;border:none;color:#c6d2f2;font:inherit;font-weight:700;font-size:15px;padding:11px 12px;border-radius:10px;cursor:pointer;text-align:left;min-height:44px}
+      .sidenav button:hover{background:#12245e;color:#fff}
+      .sidenav button[aria-selected="true"]{background:var(--navy);color:#fff;box-shadow:inset 3px 0 0 var(--gold)}
+      .sidenav button .tab-badge{margin-left:auto;background:var(--gold);color:var(--navy-deep);border-radius:999px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;padding:0 6px}
+      .shell-main{min-width:0}
+      .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+      .stat{background:var(--card-soft);border:1px solid var(--line);border-radius:13px;padding:16px}
+      .stat b{display:block;font-size:30px;line-height:1.1}
+      .stat span{color:var(--ink-2);font-size:13.5px;font-weight:600}
+      .appsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+      .appcard{background:var(--card-soft);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+      .appcard .applogo{width:84px;height:84px;margin:0 auto 10px;border-radius:18px;background:var(--navy-deep);display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:800;font-size:24px;color:var(--gold)}
+      .appcard .applogo img{width:100%;height:100%;object-fit:contain}
+      .appcard h3{margin:0 0 4px}
+      .checkrow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+      .checkrow label{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer}
+      textarea{width:100%;min-height:110px;padding:10px 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--card-bg);color:var(--ink);font:inherit;font-size:15px}
+      input[type="number"]{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--card-bg);color:var(--ink);font:inherit;font-size:15.5px}
+      @media (max-width:760px){.shell{grid-template-columns:1fr}.sidenav{position:static;display:flex;overflow-x:auto;padding:8px}.sidenav .sn-brand{display:none}.sidenav button{width:auto;white-space:nowrap}}
     </style>
   </head>
   <body>
@@ -399,6 +427,52 @@
           <button type="button" id="tabAdmin" aria-selected="false">Revendedores<span class="tab-badge hidden" id="badgeResellers"></span></button>
         </nav>
 
+
+        <div class="shell">
+        <aside class="sidenav" id="sideNav" aria-label="Menu do painel">
+          <div class="sn-brand">NORTE <em>TV</em></div>
+          <button type="button" data-nav="dashboard" aria-selected="true">▦ Dashboard</button>
+          <button type="button" data-nav="usuarios" aria-selected="false">👥 Usuários<span class="tab-badge hidden" id="navBadgeClients"></span></button>
+          <button type="button" data-nav="aplicativos" aria-selected="false">📱 Aplicativos</button>
+          <button type="button" data-nav="dns" aria-selected="false">🌐 DNS</button>
+          <button type="button" data-nav="revendedores" id="navRevendedores" aria-selected="false">🤝 Revendedores<span class="tab-badge hidden" id="navBadgePedidos"></span></button>
+          <button type="button" data-nav="ferramentas" aria-selected="false">🛠 Ferramentas</button>
+          <button type="button" data-nav="sair" aria-selected="false">↩ Sair</button>
+        </aside>
+        <div class="shell-main">
+        <div id="paneDashboard" class="hidden">
+          <div class="card">
+            <h2>Dashboard</h2>
+            <p class="sub">Resumo do seu painel em tempo real.</p>
+            <div class="statgrid" id="dashStats"></div>
+            <h3>Clientes recentes</h3>
+            <div id="dashRecent"><div class="empty">Carregando…</div></div>
+          </div>
+        </div>
+        <div id="paneDns" class="hidden">
+          <div class="card">
+            <h2>DNS</h2>
+            <p class="sub">As DNS dos seus painéis Xtream (até 5). Cada cliente fica ligado a uma delas; editar aqui atualiza todos os clientes daquela DNS.</p>
+            <div id="dnsSlot"></div>
+          </div>
+        </div>
+        <div id="paneFerramentas" class="hidden">
+          <div class="card" id="toolDownloadCard">
+            <div id="downloadSlot"></div>
+          </div>
+          <div class="card">
+            <h2>Mensagem para clientes</h2>
+            <p class="sub">Modelo pronto para copiar e mandar no WhatsApp.</p>
+            <textarea id="toolMsg">Olá! Seu acesso Norte TV está ativo. Para instalar na TV Android, abra o app Downloader e digite o código 2582482. No celular, peça o link de download. Qualquer dúvida, chama aqui!</textarea>
+            <div class="btnrow"><button type="button" class="btn gold" id="toolMsgCopy">Copiar mensagem</button></div>
+            <div class="msg" id="toolMsgOk" role="status"></div>
+          </div>
+          <div class="card">
+            <h2>Backup</h2>
+            <p class="sub">Baixe uma cópia dos seus clientes, DNS e aplicativos cadastrados neste painel (arquivo JSON, guarde em local seguro).</p>
+            <div class="btnrow"><button type="button" class="btn" id="toolBackup">Baixar backup</button></div>
+          </div>
+        </div>
         <!-- ===== PAINEL DO REVENDEDOR ===== -->
         <div id="paneReseller" class="hidden">
           <div class="banner hidden" id="blockedBanner">
@@ -414,6 +488,39 @@
             <button type="button" data-sub="app" aria-selected="false">Baixar o app<small>APK e Downloader</small></button>
           </nav>
 
+
+          <div class="card hidden" id="cardApps">
+            <div class="sec-head"><h2>Aplicativos</h2><span class="count" id="appsCount"></span></div>
+            <p class="sub">Cada aplicativo tem a <b>logo própria, separada</b>: trocar a logo de um não mexe nos outros. A logo do aplicativo Norte TV também vale como marca no app dos seus clientes.</p>
+            <div class="msg" id="appsWarn" role="status"></div>
+            <div class="appsgrid" id="appsGrid"><div class="loading">Carregando aplicativos…</div></div>
+            <div class="newbox hidden" id="appEditor">
+              <h3 id="appEditorTitle">Editar aplicativo</h3>
+              <div class="grid2">
+                <label class="f"><span>Nome do aplicativo</span><input type="text" id="aName" maxlength="40" /></label>
+                <label class="f"><span>Cor principal</span><input type="color" id="aColor" value="#d4a017" style="width:100%;height:44px;" /></label>
+              </div>
+              <label class="f"><span>Logo deste aplicativo</span></label>
+              <div class="logo-prev" id="aLogoPrev"><img id="aLogoImg" alt="Logo do aplicativo" /></div>
+              <div class="btnrow">
+                <button type="button" class="btn ghost sm" id="aLogoBtn">Enviar logo deste app</button>
+                <input type="file" id="aLogoFile" accept="image/png,image/jpeg,image/webp" class="hidden" />
+              </div>
+              <label class="f" style="margin-top:12px;"><span>DNS vinculadas</span></label>
+              <div class="checkrow" id="aDnsChecks"></div>
+              <label class="f"><span>Banner automático</span>
+                <select id="aBanner"><option value="1">Ligado</option><option value="0">Desligado</option></select>
+              </label>
+              <div class="msg" id="appMsg" role="status"></div>
+              <div class="btnrow">
+                <button type="button" class="btn gold" id="aSave">Salvar aplicativo</button>
+                <button type="button" class="btn ghost" id="aCancel">Cancelar</button>
+              </div>
+            </div>
+            <div class="btnrow">
+              <button type="button" class="btn ghost" id="goMarcaBtn">Minha marca e tema do app →</button>
+            </div>
+          </div>
           <div class="card" id="cardMarca">
             <form id="formPanel" novalidate>
               <div id="subMarca">
@@ -583,6 +690,26 @@
             <div class="msg" id="ownRowMsg" role="status"></div>
           </div>
 
+
+          <div class="card" id="cardRevCadastro">
+            <h2>Cadastrar revenda</h2>
+            <p class="sub">A pessoa primeiro cria a conta aqui no painel (botão “Criar conta” na tela de entrada). Depois você cadastra/aprova a revenda aqui pelo e-mail dela, já com créditos e aplicativos liberados. Se o e-mail já for de um revendedor, os dados são atualizados.</p>
+            <form id="formRevCadastro" novalidate>
+              <div class="grid2">
+                <label class="f"><span>Nome</span><input type="text" id="rName" autocomplete="off" /></label>
+                <label class="f"><span>E-mail da conta</span><input type="email" id="rEmail" autocomplete="off" required /></label>
+                <label class="f"><span>WhatsApp</span><input type="text" id="rWhatsapp" inputmode="tel" autocomplete="off" /></label>
+                <label class="f"><span>Créditos</span><input type="number" id="rCreditos" min="0" step="1" value="0" /></label>
+                <label class="f"><span>Tipo de plano da revenda</span>
+                  <select id="rPlano"><option value="mensal">Mensal</option><option value="vitalicio">Vitalício (sem mensalidade, não vence)</option></select>
+                </label>
+              </div>
+              <label class="f"><span>Aplicativos liberados</span></label>
+              <div class="checkrow" id="rAppsChecks"></div>
+              <div class="msg" id="revCadMsg" role="status"></div>
+              <div class="btnrow"><button class="btn gold" type="submit" id="btnRevCadastro">Cadastrar revenda</button></div>
+            </form>
+          </div>
           <div class="card">
             <div class="sec-head"><h2>Revendedores de IPTV</h2><span class="count" id="resellersCount"></span></div>
             <p class="sub">Aqui aparecem só as contagens de clientes e de MACs de cada revendedor — as listas de clientes e de MACs são privadas e não aparecem neste painel. Bloquear um revendedor corta o acesso dos clientes dele no app. Excluir tira o status de revendedor e os clientes e MACs dele somem junto (a conta de login continua existindo).</p>
@@ -590,6 +717,7 @@
             <div id="resellersList"><div class="loading">Carregando revendedores…</div></div>
           </div>
         </div>
+        </div></div>
       </section>
     </main>
 
@@ -1589,9 +1717,12 @@
             '<div class="top"><div><div class="name">' + esc(r.name || "(sem nome)") + (mine ? ' <span style="color: var(--gold-ink); font-size: 13px;">(você)</span>' : "") + '</div>' +
             '<div class="meta">' + esc(r.email || "") + (r.whatsapp ? " · WhatsApp " + esc(r.whatsapp) : "") + '</div>' +
             '<div class="meta">Marca: ' + esc(r.app_name || "NORTE TV") + '</div>' +
+            '<div class="meta">Plano: <b>' + (r.plano === "vitalicio" ? "Vitalício ♾" : "Mensal") + '</b></div>' +
+            '<div class="meta">Créditos: <b>' + (r.creditos == null ? "— (migração v5 pendente)" : esc(r.creditos)) + '</b>' + ((r.apps_liberados && r.apps_liberados.length) ? ' · Apps liberados: ' + esc(r.apps_liberados.join(", ")) : "") + '</div>' +
             '<div class="meta">' + counts + '</div></div>' +
             '<span class="chip ' + (r.blocked ? "off" : "on") + '">' + (r.blocked ? "Bloqueado" : "Ativo") + '</span></div>' +
             '<div class="acts">' +
+              '<button type="button" class="btn ghost sm" data-act="creditos">+ Créditos</button>' +
               '<button type="button" class="btn ghost sm" data-act="toggle">' + (r.blocked ? "Desbloquear" : "Bloquear") + '</button>' +
               '<button type="button" class="btn danger sm" data-act="del">Excluir revendedor</button>' +
             '</div></div>';
@@ -1664,6 +1795,333 @@
           else { showOnly("view-login"); }
         });
       }
+    </script>
+    <script>
+      // ===== v11: nova interface (modelo aprovado) =====
+      // Sem limite de cliente final: nenhum teto de clientes por revendedor;
+      // créditos são só controle do admin e nunca travam cadastro de cliente.
+      (function () {
+        var DEFAULT_APPS = [
+          { slug: "norte-tv", name: "Norte TV", color: "#d4a017", banner_enabled: true, dns_ids: [], logo_url: null },
+          { slug: "ntv-futebol", name: "NTv Futebol", color: "#22c55e", banner_enabled: true, dns_ids: [], logo_url: null },
+          { slug: "cinemax-tv", name: "Cinemax TV", color: "#e5b80b", banner_enabled: false, dns_ids: [], logo_url: null }
+        ];
+        var apps = [], appsTable = false, editingApp = null, pendingLogoUrl = null;
+        var currentNav = "dashboard";
+
+        function moveNodes() {
+          var dnsBox = $("dnsBox"), slot = $("dnsSlot");
+          if (dnsBox && slot && dnsBox.parentNode !== slot) slot.appendChild(dnsBox);
+          var subApp = $("subApp"), dslot = $("downloadSlot");
+          if (subApp && dslot && subApp.parentNode !== dslot) { dslot.appendChild(subApp); subApp.classList.remove("hidden"); }
+        }
+        moveNodes();
+
+        function navShow(which) {
+          currentNav = which;
+          document.querySelectorAll("#sideNav button[data-nav]").forEach(function (b) {
+            b.setAttribute("aria-selected", b.getAttribute("data-nav") === which ? "true" : "false");
+          });
+          ["paneDashboard","paneDns","paneFerramentas","paneReseller","panePedidos","paneAdmin"].forEach(function (id) { hide($(id)); });
+          if (which === "dashboard") { show($("paneDashboard")); renderDashboard(); }
+          else if (which === "usuarios") { show($("paneReseller")); hide($("cardApps")); hide($("cardMarca")); show($("cardClientes")); }
+          else if (which === "aplicativos") { show($("paneReseller")); show($("cardApps")); hide($("cardClientes")); hide($("cardMarca")); loadApps(); }
+          else if (which === "dns") { show($("paneDns")); }
+          else if (which === "revendedores") { show($("paneAdmin")); show($("panePedidos")); loadAdmin(); loadPedidos(); }
+          else if (which === "ferramentas") { show($("paneFerramentas")); }
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        document.querySelectorAll("#sideNav button[data-nav]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var n = b.getAttribute("data-nav");
+            if (n === "sair") { doLogout(); return; }
+            navShow(n);
+          });
+        });
+        var goMarca = $("goMarcaBtn");
+        if (goMarca) goMarca.addEventListener("click", function () {
+          show($("cardMarca")); hide($("cardApps")); setSubPane("marca");
+          show($("cardMarca")); hide($("cardClientes"));
+        });
+        var goTema2 = $("goTemaBtn");
+        // goTemaBtn/goClientesBtn já têm listener antigo (setSubPane); só garante visibilidade
+        if (goTema2) goTema2.addEventListener("click", function () { hide($("cardApps")); show($("cardMarca")); });
+
+        function statCard(v, label) { return '<div class="stat"><b>' + esc(v) + '</b><span>' + esc(label) + '</span></div>'; }
+        function renderDashboard() {
+          var clients = state.clients || [];
+          var ativos = clients.filter(function (c) { return !c.blocked; }).length;
+          var bloqueados = clients.length - ativos;
+          var cards = "";
+          if (state.me) {
+            cards += statCard(clients.length, "Clientes (sem limite)");
+            cards += statCard(ativos, "Clientes ativos");
+            cards += statCard(bloqueados, "Clientes bloqueados");
+            cards += statCard((state.dnsList || []).length, "DNS cadastradas");
+            cards += statCard(apps.length || DEFAULT_APPS.length, "Aplicativos");
+            if (state.me.plano === "vitalicio") cards += statCard("Vitalício ♾", "Seu plano de revenda");
+            else if (state.me.creditos != null) cards += statCard(state.me.creditos, "Seus créditos");
+          }
+          if (state.isAdmin) {
+            var revs = state.resellers || [];
+            var vit = revs.filter(function (r) { return r.plano === "vitalicio"; }).length;
+            var pend = (state.pedidos || []).filter(function (p) { return p.status === "pendente"; }).length;
+            cards += statCard(revs.length, "Revendedores");
+            cards += statCard(vit, "Revendedores vitalícios");
+            cards += statCard(pend, "Pedidos aguardando");
+          }
+          $("dashStats").innerHTML = cards || statCard("—", "Sem dados ainda");
+          var recent = clients.slice(0, 5);
+          $("dashRecent").innerHTML = recent.length ? recent.map(function (c) {
+            return '<div class="item"><div class="top"><div><div class="name">' + esc(c.name || "(sem nome)") + '</div>' +
+              '<div class="meta">Login: <span class="mono">' + esc(c.login) + '</span></div></div>' +
+              '<span class="chip ' + (c.blocked ? "off" : "on") + '">' + (c.blocked ? "Bloqueado" : "Ativo") + '</span></div></div>';
+          }).join("") : '<div class="empty">Nenhum cliente cadastrado ainda.</div>';
+          var nb = $("navBadgeClients");
+          if (nb) { nb.textContent = clients.length || ""; nb.classList.toggle("hidden", !clients.length); }
+          var np = $("navBadgePedidos");
+          var pend2 = (state.pedidos || []).filter(function (p) { return p.status === "pendente"; }).length;
+          if (np) { np.textContent = pend2 || ""; np.classList.toggle("hidden", !pend2); }
+        }
+
+        // ---------- Aplicativos (logo separada por app) ----------
+        function appInitials(name) {
+          return (name || "?").split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join("");
+        }
+        function renderApps() {
+          $("appsCount").textContent = apps.length ? "(" + apps.length + ")" : "";
+          $("appsGrid").innerHTML = apps.map(function (a, i) {
+            var logo = a.logo_url ? '<img src="' + esc(a.logo_url) + '" alt="" />' : esc(appInitials(a.name));
+            var dnsNames = (a.dns_ids || []).map(function (id) {
+              var d = (state.dnsList || []).filter(function (x) { return x.id === id; })[0];
+              return d ? (d.label || d.dns) : null;
+            }).filter(Boolean);
+            return '<div class="appcard"><div class="applogo" style="border:2px solid ' + esc(a.color || "#d4a017") + '">' + logo + '</div>' +
+              '<h3>' + esc(a.name) + '</h3>' +
+              '<div class="meta" style="color:var(--ink-2);font-size:13.5px;">Banner ' + (a.banner_enabled ? "ligado" : "desligado") +
+              (dnsNames.length ? ' · DNS: ' + esc(dnsNames.join(", ")) : "") + '</div>' +
+              '<div class="btnrow" style="justify-content:center;"><button type="button" class="btn ghost sm" data-app="' + i + '">Editar logo e dados</button></div></div>';
+          }).join("");
+          $("appsGrid").querySelectorAll("button[data-app]").forEach(function (b) {
+            b.addEventListener("click", function () { startAppEdit(apps[Number(b.getAttribute("data-app"))]); });
+          });
+          renderDashboard();
+        }
+        function loadApps() {
+          if (!state.user || !state.me) { apps = DEFAULT_APPS.slice(); renderApps(); return; }
+          sb.from("iptv_apps").select("*").eq("owner_id", state.user.id).order("created_at", { ascending: true })
+            .then(function (res) {
+              if (res.error) {
+                appsTable = false;
+                var saved = null;
+                try { saved = JSON.parse(localStorage.getItem("iptv_apps_" + state.user.id) || "null"); } catch (e) {}
+                apps = (saved && saved.length) ? saved : DEFAULT_APPS.map(function (a) {
+                  var c = Object.assign({}, a);
+                  if (c.slug === "norte-tv" && state.me) { c.logo_url = state.me.logo_url || null; c.name = state.me.app_name || c.name; }
+                  return c;
+                });
+                setMsg("appsWarn", "A atualização de aplicativos (migração v5) ainda não foi aplicada no servidor: as logos ficam salvas neste aparelho por enquanto e a do Norte TV já vale no app. Depois da migração, tudo fica salvo no servidor.", "ok");
+                renderApps();
+                return;
+              }
+              appsTable = true;
+              setMsg("appsWarn", "");
+              apps = res.data || [];
+              if (!apps.length) {
+                var rows = DEFAULT_APPS.map(function (a) {
+                  return { owner_id: state.user.id, slug: a.slug, name: a.slug === "norte-tv" && state.me ? (state.me.app_name || a.name) : a.name,
+                    color: a.color, banner_enabled: a.banner_enabled, dns_ids: [],
+                    logo_url: a.slug === "norte-tv" && state.me ? (state.me.logo_url || null) : null };
+                });
+                sb.from("iptv_apps").insert(rows).select().then(function (r2) {
+                  apps = (!r2.error && r2.data && r2.data.length) ? r2.data : rows;
+                  renderApps();
+                });
+                return;
+              }
+              renderApps();
+            });
+        }
+        function startAppEdit(a) {
+          if (state.me && state.me.blocked) { toast("Seu acesso está bloqueado, fale com o Norte TV."); return; }
+          editingApp = a; pendingLogoUrl = a.logo_url || null;
+          $("appEditorTitle").textContent = "Editar aplicativo — " + a.name;
+          $("aName").value = a.name || "";
+          $("aColor").value = /^#[0-9a-fA-F]{6}$/.test(a.color || "") ? a.color : "#d4a017";
+          $("aBanner").value = a.banner_enabled ? "1" : "0";
+          if (pendingLogoUrl) { $("aLogoImg").src = pendingLogoUrl; show($("aLogoPrev")); } else hide($("aLogoPrev"));
+          var checks = $("aDnsChecks");
+          if ((state.dnsList || []).length) {
+            checks.innerHTML = state.dnsList.map(function (d) {
+              var on = (a.dns_ids || []).indexOf(d.id) !== -1;
+              return '<label><input type="checkbox" value="' + d.id + '"' + (on ? " checked" : "") + ' /> ' + esc(d.label || d.dns) + '</label>';
+            }).join("");
+          } else {
+            checks.innerHTML = '<span class="empty">Nenhuma DNS cadastrada ainda (menu DNS).</span>';
+          }
+          setMsg("appMsg", "");
+          show($("appEditor"));
+          $("appEditor").scrollIntoView({ behavior: "smooth" });
+        }
+        $("aCancel").addEventListener("click", function () { hide($("appEditor")); editingApp = null; });
+        $("aLogoBtn").addEventListener("click", function () { $("aLogoFile").click(); });
+        $("aLogoFile").addEventListener("change", function () {
+          var file = $("aLogoFile").files && $("aLogoFile").files[0];
+          $("aLogoFile").value = "";
+          if (!file || !editingApp) return;
+          var ext = LOGO_TYPES[file.type];
+          if (!ext) { setMsg("appMsg", "Envie uma foto em PNG, JPG ou WebP."); return; }
+          if (file.size > LOGO_MAX_BYTES) { setMsg("appMsg", "Foto grande demais (limite de 5 MB)."); return; }
+          var btn = $("aLogoBtn"); btn.disabled = true; btn.textContent = "Enviando…";
+          var path = state.user.id + "/app-" + editingApp.slug + "-logo-" + Date.now() + "." + ext;
+          sb.storage.from(LOGO_BUCKET).upload(path, file, { contentType: file.type, upsert: false }).then(function (up) {
+            btn.disabled = false; btn.textContent = "Enviar logo deste app";
+            if (up.error) { setMsg("appMsg", friendlyError(up.error)); return; }
+            var pub = sb.storage.from(LOGO_BUCKET).getPublicUrl(path);
+            pendingLogoUrl = pub && pub.data && pub.data.publicUrl;
+            if (pendingLogoUrl) { $("aLogoImg").src = pendingLogoUrl; show($("aLogoPrev")); setMsg("appMsg", "Logo enviada. Toque em Salvar aplicativo para valer.", "ok"); }
+          });
+        });
+        $("aSave").addEventListener("click", function () {
+          if (!editingApp) return;
+          var name = $("aName").value.trim();
+          if (!name) { setMsg("appMsg", "O nome do aplicativo não pode ficar vazio."); return; }
+          var dnsIds = Array.prototype.map.call($("aDnsChecks").querySelectorAll("input:checked"), function (c) { return c.value; });
+          var data = { name: name, color: $("aColor").value, banner_enabled: $("aBanner").value === "1", dns_ids: dnsIds, logo_url: pendingLogoUrl };
+          Object.keys(data).forEach(function (k) { editingApp[k] = data[k]; });
+          var done = function (msg) {
+            hide($("appEditor")); renderApps(); toast(msg);
+            // A logo/nome do Norte TV também valem como marca no app dos clientes.
+            if (editingApp.slug === "norte-tv" && state.me) {
+              sb.from("iptv_resellers").update({ logo_url: data.logo_url, app_name: data.name }).eq("user_id", state.user.id)
+                .then(function () { state.me.logo_url = data.logo_url; state.me.app_name = data.name; });
+            }
+            editingApp = null;
+          };
+          if (appsTable && editingApp.id) {
+            sb.from("iptv_apps").update(data).eq("id", editingApp.id).then(function (res) {
+              if (res.error) { setMsg("appMsg", friendlyError(res.error)); return; }
+              done("Aplicativo salvo");
+            });
+          } else {
+            try { localStorage.setItem("iptv_apps_" + state.user.id, JSON.stringify(apps)); } catch (e) {}
+            done("Aplicativo salvo neste aparelho (migração v5 pendente)");
+          }
+        });
+
+        // ---------- Cadastro de revenda (admin) ----------
+        function renderRevAppsChecks() {
+          var box = $("rAppsChecks");
+          if (!box) return;
+          box.innerHTML = DEFAULT_APPS.map(function (a) {
+            return '<label><input type="checkbox" value="' + esc(a.name) + '" checked /> ' + esc(a.name) + '</label>';
+          }).join("");
+        }
+        renderRevAppsChecks();
+        var formRev = $("formRevCadastro");
+        if (formRev) formRev.addEventListener("submit", function (e) {
+          e.preventDefault();
+          setMsg("revCadMsg", "");
+          var email = $("rEmail").value.trim().toLowerCase();
+          var nome = $("rName").value.trim() || null;
+          var whats = $("rWhatsapp").value.trim() || null;
+          var creditos = Math.max(0, parseInt($("rCreditos").value, 10) || 0);
+          var plano = $("rPlano").value === "vitalicio" ? "vitalicio" : "mensal";
+          var appsLib = Array.prototype.map.call($("rAppsChecks").querySelectorAll("input:checked"), function (c) { return c.value; });
+          if (!email) { setMsg("revCadMsg", "Digite o e-mail da conta da pessoa."); return; }
+          var btn = $("btnRevCadastro"); btn.disabled = true; btn.textContent = "Salvando…";
+          var finish = function (msg, ok) { btn.disabled = false; btn.textContent = "Cadastrar revenda"; setMsg("revCadMsg", msg, ok ? "ok" : "err"); if (ok) { loadAdmin(); loadPedidos(); toast("Revenda salva"); } };
+          var extra = { creditos: creditos, plano: plano, apps_liberados: appsLib };
+          var existing = (state.resellers || []).filter(function (r) { return (r.email || "").toLowerCase() === email; })[0];
+          if (existing) {
+            var payload = Object.assign({ name: nome || existing.name, whatsapp: whats || existing.whatsapp }, extra);
+            sb.from("iptv_resellers").update(payload).eq("user_id", existing.user_id).then(function (res) {
+              if (!res.error) { finish("Revenda atualizada: " + email + (plano === "vitalicio" ? " (Vitalício ♾)" : "") + ".", true); return; }
+              // Migração v5 pendente: salva o básico e avisa.
+              sb.from("iptv_resellers").update({ name: payload.name, whatsapp: payload.whatsapp }).eq("user_id", existing.user_id).then(function (r2) {
+                if (r2.error) finish(friendlyError(r2.error));
+                else finish("Dados salvos, mas créditos/plano/apps só ligam depois da migração v5 no servidor.", true);
+              });
+            });
+            return;
+          }
+          var pedido = (state.pedidos || []).filter(function (p) { return (p.email || "").toLowerCase() === email && p.status === "pendente"; })[0];
+          if (!pedido) {
+            finish("Não achei conta nem pedido com esse e-mail. A pessoa precisa primeiro criar a conta aqui no painel; depois você cadastra a revenda aqui.");
+            return;
+          }
+          var row = Object.assign({ user_id: pedido.user_id, name: nome || pedido.name || null, email: email, whatsapp: whats || pedido.whatsapp || null }, extra);
+          sb.from("iptv_resellers").insert(row).then(function (res) {
+            if (res.error && res.error.code !== "23505") {
+              var basic = { user_id: row.user_id, name: row.name, email: row.email, whatsapp: row.whatsapp };
+              sb.from("iptv_resellers").insert(basic).then(function (r2) {
+                if (r2.error && r2.error.code !== "23505") { finish(friendlyError(r2.error)); return; }
+                sb.from("iptv_pedidos").update({ status: "aprovado" }).eq("id", pedido.id).then(function () {
+                  finish("Revenda aprovada e criada. Créditos/plano/apps só ligam depois da migração v5.", true);
+                });
+              });
+              return;
+            }
+            sb.from("iptv_pedidos").update({ status: "aprovado" }).eq("id", pedido.id).then(function () {
+              finish("Revenda cadastrada: " + email + (plano === "vitalicio" ? " — Vitalício ♾, sem mensalidade." : " — plano mensal, " + creditos + " crédito(s)."), true);
+            });
+          });
+        });
+
+        // + Créditos na lista de revendedores (sem travar clientes: só controle)
+        var origResellerAction = resellerAction;
+        resellerAction = function (id, act) {
+          if (act !== "creditos") { origResellerAction(id, act); return; }
+          var r = (state.resellers || []).filter(function (x) { return x.user_id === id; })[0];
+          if (!r) return;
+          if (r.plano === "vitalicio") { toast("Revendedor vitalício não consome crédito por mês."); return; }
+          if (r.creditos == null) { toast("Créditos ligam depois da migração v5 no servidor."); return; }
+          var qtd = window.prompt("Quantos créditos adicionar para " + (r.name || r.email) + "? (atual: " + r.creditos + ")", "10");
+          if (qtd == null) return;
+          var n = parseInt(qtd, 10);
+          if (!n || n <= 0) { toast("Digite um número maior que zero."); return; }
+          sb.from("iptv_resellers").update({ creditos: Number(r.creditos) + n }).eq("user_id", id).then(function (res) {
+            if (res.error) { toast(friendlyError(res.error)); return; }
+            r.creditos = Number(r.creditos) + n;
+            renderResellers(); renderDashboard();
+            toast("Créditos adicionados");
+          });
+        };
+
+        // ---------- Ferramentas ----------
+        $("toolMsgCopy").addEventListener("click", function () {
+          var text = $("toolMsg").value;
+          var done = function () { setMsg("toolMsgOk", "Mensagem copiada!", "ok"); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { dlFallbackCopy(text); done(); });
+          else { dlFallbackCopy(text); done(); }
+        });
+        $("toolBackup").addEventListener("click", function () {
+          var data = { gerado_em: new Date().toISOString(), clientes: state.clients || [], dns: state.dnsList || [], aplicativos: apps };
+          var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "backup-painel-iptv.json";
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          toast("Backup baixado");
+        });
+
+        // ---------- ganchos: manter dashboard/menu atualizados ----------
+        ["renderClients","renderDns","renderResellers","renderPedidos"].forEach(function (fn) {
+          var orig = window[fn];
+          if (typeof orig === "function") window[fn] = function () { var r = orig.apply(this, arguments); try { renderDashboard(); } catch (e) {} return r; };
+        });
+        var origEnter = enterApp;
+        enterApp = function () {
+          origEnter();
+          moveNodes();
+          var navRev = $("navRevendedores");
+          if (navRev) navRev.classList.toggle("hidden", !state.isAdmin);
+          if (state.me) loadApps();
+          navShow("dashboard");
+        };
+        var origInit = initResellerPane;
+        initResellerPane = function () { origInit(); moveNodes(); };
+      })();
     </script>
   </body>
 </html>

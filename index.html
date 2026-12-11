@@ -1739,7 +1739,7 @@
             '<div class="meta">' + esc(r.email || "") + (r.whatsapp ? " · WhatsApp " + esc(r.whatsapp) : "") + '</div>' +
             '<div class="meta">Marca: ' + esc(r.app_name || "NORTE TV") + '</div>' +
             '<div class="meta">Plano: <b>' + (r.plano === "vitalicio" ? "Vitalício ♾" : "Mensal") + '</b></div>' +
-            '<div class="meta">Créditos: <b>' + (r.creditos == null ? "— (migração v5 pendente)" : esc(r.creditos)) + '</b>' + ((r.apps_liberados && r.apps_liberados.filter(function (v) { return String(v).trim().toLowerCase() !== "cinemax-tv" && String(v).trim().toLowerCase() !== "cinemax tv"; }).length) ? ' · Apps liberados: ' + esc(r.apps_liberados.filter(function (v) { return String(v).trim().toLowerCase() !== "cinemax-tv" && String(v).trim().toLowerCase() !== "cinemax tv"; }).map(function (v) { var m = { "norte-tv": "Norte TV", "ntv-futebol": "NTv Futebol", "ibo": "IBO", "smart-player": "Smart Player" }; return m[String(v).trim().toLowerCase()] || v; }).join(", ")) : ' · Apps liberados: nenhum') + '</div>' +
+            '<div class="meta">Créditos: <b>' + (r.creditos == null ? "— (migração v5 pendente)" : esc(r.creditos)) + '</b>' + ((r.apps_liberados && r.apps_liberados.filter(function (v) { return String(v).trim().toLowerCase() !== "cinemax-tv" && String(v).trim().toLowerCase() !== "cinemax tv"; }).length) ? ' · Apps liberados: ' + esc(r.apps_liberados.filter(function (v) { return String(v).trim().toLowerCase() !== "cinemax-tv" && String(v).trim().toLowerCase() !== "cinemax tv"; }).map(function (v) { var m = { "norte-tv": "Norte TV", "ntv-futebol": "NTv Futebol", "ibo": "IBO", "smart-player": "Smart Player", "vu-player-pro": "VU Player Pro" }; return m[String(v).trim().toLowerCase()] || v; }).join(", ")) : ' · Apps liberados: nenhum') + '</div>' +
             '<div class="meta">' + counts + '</div></div>' +
             '<span class="chip ' + (r.blocked ? "off" : "on") + '">' + (r.blocked ? "Bloqueado" : "Ativo") + '</span></div>' +
             '<div class="acts">' +
@@ -1837,7 +1837,8 @@
           { slug: "norte-tv", name: "Norte TV", color: "#d4a017", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "2582482", download_url: "https://is.gd/WuHEX5" },
           { slug: "ntv-futebol", name: "NTv Futebol", color: "#22c55e", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "5185416", download_url: "https://is.gd/aNrz4I" },
           { slug: "ibo", name: "IBO", color: "#e50914", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "1310428", download_url: "https://is.gd/Jg8kL4" },
-          { slug: "smart-player", name: "Smart Player", color: "#2563eb", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "3200612", download_url: "https://is.gd/qkdcxZ" }
+          { slug: "smart-player", name: "Smart Player", color: "#2563eb", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "3200612", download_url: "https://is.gd/qkdcxZ" },
+          { slug: "vu-player-pro", name: "VU Player Pro", color: "#7c3aed", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "8193556", download_url: "https://is.gd/4QMSIf" }
         ];
         // Downloader/link do aplicativo: o que está salvo na linha dele;
         // nos modelos padrão, o já conhecido entra como exibição inicial

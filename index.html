@@ -712,12 +712,13 @@
           </div>
           <div class="card" id="cardAppVendido">
             <h2>Cadastrar aplicativo vendido</h2>
-            <p class="sub">Cada venda é um <b>aplicativo próprio</b> no painel (só aplicativo que usa o painel — universal não entra). Primeiro cadastre o revendedor acima; depois cadastre aqui o aplicativo vendido para ele: o painel gera o <b>código de identificação</b> pelo nome, já libera o aplicativo para esse revendedor e esse código vai gravado dentro do app montado — é por ele que o painel reconhece o aplicativo, a logo e as DNS.</p>
+            <p class="sub">Cada venda é um <b>aplicativo próprio</b> no painel (só aplicativo que usa o painel — universal não entra). Primeiro cadastre o revendedor acima; depois cadastre aqui o aplicativo vendido para ele: cole o <b>código de identificação</b> que veio do site na especificação (ou deixe vazio que o painel gera pelo nome), já libera o aplicativo para esse revendedor e esse código vai gravado dentro do app montado — é por ele que o painel reconhece o aplicativo, a logo e as DNS.</p>
             <form id="formAppVendido" novalidate>
               <div class="grid2">
                 <label class="f"><span>Nome do aplicativo vendido</span><input type="text" id="sAppName" maxlength="40" autocomplete="off" placeholder="Ex.: IBO do João" /></label>
                 <label class="f"><span>Modelo base</span><select id="sAppModel"></select></label>
                 <label class="f"><span>Revendedor dono</span><select id="sAppOwner"></select></label>
+                <label class="f"><span>Código do aplicativo (veio do site)</span><input type="text" id="sAppCode" maxlength="60" autocomplete="off" placeholder="Ex.: ibo-joao-4821 (opcional)" /><small class="sub">Cole o código que veio na especificação do site/WhatsApp. Se deixar vazio, o painel gera o código pelo nome.</small></label>
               </div>
               <div class="msg" id="soldAppMsg" role="status"></div>
               <div class="btnrow"><button class="btn gold" type="submit" id="btnSoldApp">Cadastrar aplicativo vendido</button></div>
@@ -2157,23 +2158,37 @@
           if (!owner) { setMsg("soldAppMsg", "Primeiro cadastre o revendedor; depois cadastre o aplicativo vendido para ele."); return; }
           var base = soldAppCodeBase(name);
           if (!base) { setMsg("soldAppMsg", "Use letras ou números no nome para gerar o código."); return; }
+          var codeFromSite = soldAppCodeBase($("sAppCode") ? $("sAppCode").value : "");
+          if ($("sAppCode") && $("sAppCode").value.trim() && !codeFromSite) { setMsg("soldAppMsg", "O código do site precisa ter letras ou números (ex.: ibo-joao-4821)."); return; }
           var btn = $("btnSoldApp"); btn.disabled = true; btn.textContent = "Cadastrando…";
           var finish = function (msg, ok) {
             btn.disabled = false; btn.textContent = "Cadastrar aplicativo vendido";
             setMsg("soldAppMsg", msg, ok ? "ok" : "err");
-            if (ok) { $("sAppName").value = ""; loadAdmin(); toast("Aplicativo vendido cadastrado"); }
+            if (ok) { $("sAppName").value = ""; if ($("sAppCode")) $("sAppCode").value = ""; loadAdmin(); toast("Aplicativo vendido cadastrado"); }
           };
           // Códigos já usados: aplicativos existentes + liberados de todos.
-          sb.from("iptv_apps").select("slug").then(function (res) {
+          sb.from("iptv_apps").select("slug,owner_id").then(function (res) {
             var used = {};
-            ((res && res.data) || []).forEach(function (a) { used[String(a.slug).toLowerCase()] = true; });
+            var existingApps = (res && res.data) || [];
+            existingApps.forEach(function (a) { used[String(a.slug).toLowerCase()] = true; });
             (state.resellers || []).forEach(function (r) {
               (Array.isArray(r.apps_liberados) ? r.apps_liberados : []).forEach(function (v) {
                 var s = slugForAppValue(v); if (s) used[s] = true;
               });
             });
-            var code = base, n = 2;
-            while (used[code]) { code = base + "-" + n; n++; }
+            var code;
+            if (codeFromSite) {
+              // Código veio do site: usa exatamente esse (normalizado).
+              var jaDoDono = existingApps.some(function (a) {
+                return String(a.slug).toLowerCase() === codeFromSite && a.owner_id === owner.user_id;
+              });
+              if (jaDoDono) { finish("Esse código (" + codeFromSite + ") já existe para esse revendedor — o aplicativo já está cadastrado para ele. Confira na lista de aplicativos."); return; }
+              if (used[codeFromSite]) { finish("Esse código (" + codeFromSite + ") já está em uso por outro aplicativo/revendedor. Confira o código que veio do site e tente de novo."); return; }
+              code = codeFromSite;
+            } else {
+              code = base; var n = 2;
+              while (used[code]) { code = base + "-" + n; n++; }
+            }
             var liberadosAntes = Array.isArray(owner.apps_liberados) ? owner.apps_liberados.slice() : [];
             var liberados = liberadosAntes.map(slugForAppValue).filter(Boolean);
             if (liberados.indexOf(code) === -1) liberados.push(code);

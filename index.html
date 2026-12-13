@@ -289,6 +289,12 @@
       .modal h3 { margin: 0 0 8px; font-size: 18px; }
       .modal p { margin: 0 0 6px; color: var(--ink-2); font-size: 15px; }
       .modal .btnrow { margin-top: 18px; justify-content: flex-end; }
+      .modal .cred-saldo { font-size: 16px; color: var(--ink); }
+      .modal .cred-saldo b { color: var(--gold-ink); }
+      .modal label.cred-label { display: block; margin: 14px 0 6px; font-weight: 700; color: var(--ink-2); font-size: 14px; }
+      .modal .cred-preview { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
+      .modal .cred-preview b { color: var(--gold-ink); }
+      .modal .cred-erro { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--bad); }
 
       .toast {
         position: fixed; left: 50%; transform: translateX(-50%) translateY(20px);
@@ -762,6 +768,23 @@
         <div class="btnrow">
           <button class="btn ghost" id="modalCancel" type="button">Cancelar</button>
           <button class="btn danger" id="modalOk" type="button" style="background: var(--bad); color: #fff; border-color: var(--bad);">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- modal de créditos (adicionar / diminuir) — janela no estilo do painel -->
+    <div class="modal-veil" id="credVeil">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="credTitle">
+        <h3 id="credTitle">Créditos</h3>
+        <p id="credText"></p>
+        <p class="cred-saldo">Saldo atual: <b id="credAtual">0</b> crédito(s)</p>
+        <label class="cred-label" for="credQtd" id="credQtdLabel">Quantidade</label>
+        <input type="number" id="credQtd" min="1" step="1" inputmode="numeric" value="10" />
+        <p class="cred-preview" id="credPreview"></p>
+        <p class="cred-erro hidden" id="credErro"></p>
+        <div class="btnrow">
+          <button class="btn ghost" id="credCancel" type="button">Cancelar</button>
+          <button class="btn gold" id="credOk" type="button">Confirmar</button>
         </div>
       </div>
     </div>
@@ -1759,6 +1782,7 @@
             '<span class="chip ' + (r.blocked ? "off" : "on") + '">' + (r.blocked ? "Bloqueado" : "Ativo") + '</span></div>' +
             '<div class="acts">' +
               '<button type="button" class="btn ghost sm" data-act="creditos">+ Créditos</button>' +
+              '<button type="button" class="btn ghost sm" data-act="creditos-menos">− Créditos</button>' +
               '<button type="button" class="btn ghost sm" data-act="toggle">' + (r.blocked ? "Desbloquear" : "Bloquear") + '</button>' +
               (mine ? "" : '<button type="button" class="btn danger sm" data-act="del">Excluir revendedor</button>') +
             '</div></div>';
@@ -2548,24 +2572,73 @@
           });
         });
 
-        // + Créditos na lista de revendedores (sem travar clientes: só controle)
+        // + / − Créditos na lista de revendedores (sem travar clientes: só
+        // controle). Janela flutuante no estilo do painel — nunca a
+        // janelinha branca do navegador.
+        var credCtx = null; // { id, r, modo: "mais" | "menos" }
+        function credFechar() { $("credVeil").classList.remove("show"); credCtx = null; }
+        function credPreview() {
+          if (!credCtx) return;
+          var atual = Number(credCtx.r.creditos) || 0;
+          var n = parseInt($("credQtd").value, 10);
+          var erro = "";
+          if (!n || n <= 0) erro = "Digite um número maior que zero.";
+          else if (credCtx.modo === "menos" && n > atual) erro = "Esse revendedor só tem " + atual + " crédito(s) — não dá para diminuir mais que o saldo.";
+          $("credErro").textContent = erro;
+          $("credErro").classList.toggle("hidden", !erro);
+          $("credOk").disabled = !!erro;
+          if (!erro) {
+            var depois = credCtx.modo === "menos" ? atual - n : atual + n;
+            $("credPreview").innerHTML = "Saldo depois: <b>" + depois + "</b> crédito(s)";
+          } else {
+            $("credPreview").textContent = "";
+          }
+        }
+        function credAbrir(id, r, modo) {
+          credCtx = { id: id, r: r, modo: modo };
+          var nome = r.name || r.email;
+          $("credTitle").textContent = modo === "menos" ? "Diminuir créditos" : "Adicionar créditos";
+          $("credText").textContent = modo === "menos"
+            ? "Quantos créditos tirar de " + nome + "? Isso tira só do saldo dele."
+            : "Quantos créditos adicionar para " + nome + "?";
+          $("credAtual").textContent = Number(r.creditos) || 0;
+          $("credQtdLabel").textContent = modo === "menos" ? "Quantidade para diminuir" : "Quantidade para adicionar";
+          $("credQtd").value = modo === "menos" ? "1" : "10";
+          $("credOk").textContent = modo === "menos" ? "Diminuir" : "Adicionar";
+          $("credVeil").classList.add("show");
+          credPreview();
+          setTimeout(function () { $("credQtd").focus(); $("credQtd").select(); }, 50);
+        }
+        $("credQtd").addEventListener("input", credPreview);
+        $("credQtd").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("credOk").click(); } });
+        $("credCancel").addEventListener("click", credFechar);
+        $("credVeil").addEventListener("click", function (e) { if (e.target === $("credVeil")) credFechar(); });
+        $("credOk").addEventListener("click", function () {
+          if (!credCtx) return;
+          var atual = Number(credCtx.r.creditos) || 0;
+          var n = parseInt($("credQtd").value, 10);
+          if (!n || n <= 0) { credPreview(); return; }
+          if (credCtx.modo === "menos" && n > atual) { credPreview(); return; }
+          var novo = credCtx.modo === "menos" ? Math.max(0, atual - n) : atual + n;
+          var ctx = credCtx;
+          $("credOk").disabled = true;
+          sb.from("iptv_resellers").update({ creditos: novo }).eq("user_id", ctx.id).then(function (res) {
+            $("credOk").disabled = false;
+            if (res.error) { toast(friendlyError(res.error)); return; }
+            ctx.r.creditos = novo;
+            credFechar();
+            renderResellers(); renderDashboard();
+            toast(ctx.modo === "menos" ? "Créditos diminuídos — saldo: " + novo : "Créditos adicionados — saldo: " + novo);
+          });
+        });
         var origResellerAction = resellerAction;
         resellerAction = function (id, act) {
-          if (act !== "creditos") { origResellerAction(id, act); return; }
+          if (act !== "creditos" && act !== "creditos-menos") { origResellerAction(id, act); return; }
           var r = (state.resellers || []).filter(function (x) { return x.user_id === id; })[0];
           if (!r) return;
           if (r.plano === "vitalicio") { toast("Revendedor vitalício não consome crédito por mês."); return; }
           if (r.creditos == null) { toast("Créditos ligam depois da migração v5 no servidor."); return; }
-          var qtd = window.prompt("Quantos créditos adicionar para " + (r.name || r.email) + "? (atual: " + r.creditos + ")", "10");
-          if (qtd == null) return;
-          var n = parseInt(qtd, 10);
-          if (!n || n <= 0) { toast("Digite um número maior que zero."); return; }
-          sb.from("iptv_resellers").update({ creditos: Number(r.creditos) + n }).eq("user_id", id).then(function (res) {
-            if (res.error) { toast(friendlyError(res.error)); return; }
-            r.creditos = Number(r.creditos) + n;
-            renderResellers(); renderDashboard();
-            toast("Créditos adicionados");
-          });
+          credAbrir(id, r, act === "creditos-menos" ? "menos" : "mais");
         };
 
         // ---------- Ferramentas ----------

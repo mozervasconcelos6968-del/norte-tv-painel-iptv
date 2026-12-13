@@ -737,9 +737,9 @@
             </form>
           </div>
           <div class="card" id="cardAdminWhatsapp">
-            <div class="sec-head"><h2>WhatsApp dos aplicativos (todos)</h2><span class="count" id="adminWhatsappCount"></span></div>
-            <p class="sub">Número que aparece na tela de login de cada aplicativo, no botão verde "Contate o revendedor para obter seu acesso". Como administrador, você edita o seu e o de <b>qualquer</b> aplicativo (modelos e vendidos). O revendedor edita só os aplicativos dele, no painel dele. Salvou aqui, o app mostra o número atualizado ao abrir. Vazio no aplicativo vendido = só o texto, sem número.</p>
-            <label class="f"><span>Buscar aplicativo ou revendedor</span><input type="text" id="adminWhatsappSearch" autocomplete="off" placeholder="Ex.: IBO, norte-tv, nome do revendedor…" /></label>
+            <div class="sec-head"><h2>WhatsApp dos aplicativos cadastrados</h2><span class="count" id="adminWhatsappCount"></span></div>
+            <p class="sub">Aqui aparecem <b>só os aplicativos cadastrados/vendidos</b> (os modelos não aparecem nesta lista). É o número que aparece na tela de login de cada aplicativo cadastrado, no botão verde "Contate o revendedor para obter seu acesso". O revendedor edita só os aplicativos dele, no painel dele. Salvou aqui, o app mostra o número atualizado ao abrir. Vazio = só o texto, sem número.</p>
+            <label class="f"><span>Buscar aplicativo cadastrado ou revendedor</span><input type="text" id="adminWhatsappSearch" autocomplete="off" placeholder="Ex.: nome do aplicativo, código, nome do revendedor…" /></label>
             <div class="msg" id="adminWhatsappMsg" role="status"></div>
             <div id="adminWhatsappList"><div class="loading">Carregando aplicativos…</div></div>
           </div>
@@ -2254,10 +2254,12 @@
           }
         });
 
-        // ---------- WhatsApp de TODOS os aplicativos (admin) ----------
-        // O admin edita o número de qualquer aplicativo; o revendedor
-        // edita só os dele (editor acima + RLS no servidor). A lista
-        // vem de iptv_apps (o RLS libera tudo para o admin, migração v7).
+        // ---------- WhatsApp dos aplicativos CADASTRADOS (admin) ----------
+        // Ordem do dono (2026-12-13): nesta seção só aparecem os
+        // aplicativos cadastrados/vendidos — os modelos padrão
+        // (DEFAULT_APPS) NÃO aparecem aqui. O revendedor edita só os
+        // dele (editor acima + RLS no servidor). A lista vem de
+        // iptv_apps (o RLS libera tudo para o admin, migração v7).
         var adminWhatsappApps = [];
         function adminWhatsappOwner(a) {
           var r = (state.resellers || []).filter(function (x) { return x.user_id === a.owner_id; })[0];
@@ -2273,7 +2275,8 @@
             return ((a.name || "") + " " + (a.slug || "") + " " + (a.model_slug || "") + " " + adminWhatsappOwner(a)).toLowerCase().indexOf(q) !== -1;
           });
           if ($("adminWhatsappCount")) $("adminWhatsappCount").textContent = adminWhatsappApps.length ? "(" + adminWhatsappApps.length + ")" : "";
-          if (!list.length) { box.innerHTML = '<div class="empty">Nenhum aplicativo encontrado.</div>'; return; }
+          if (!adminWhatsappApps.length) { box.innerHTML = '<div class="empty">Nenhum aplicativo cadastrado ainda. Cadastre um aplicativo vendido acima e ele aparece aqui.</div>'; return; }
+          if (!list.length) { box.innerHTML = '<div class="empty">Nenhum aplicativo cadastrado encontrado.</div>'; return; }
           box.innerHTML = list.map(function (a) {
             return '<div class="item"><div class="top"><div>' +
               '<div class="name">' + esc(a.name || a.slug) + '</div>' +
@@ -2321,7 +2324,10 @@
                 : friendlyError(res.error)) + '</div>';
               return;
             }
-            adminWhatsappApps = (res.data || []).filter(function (a) { return a.slug !== "cinemax-tv"; });
+            var modelos = DEFAULT_APPS.map(function (a) { return a.slug; });
+            adminWhatsappApps = (res.data || []).filter(function (a) {
+              return a.slug !== "cinemax-tv" && modelos.indexOf(a.slug) === -1;
+            });
             renderAdminWhatsapp();
           });
         };

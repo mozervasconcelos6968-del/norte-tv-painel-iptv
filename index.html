@@ -332,6 +332,10 @@
       .appcard .applogo{width:84px;height:84px;margin:0 auto 10px;border-radius:18px;background:var(--navy-deep);display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:800;font-size:24px;color:var(--gold)}
       .appcard .applogo img{width:100%;height:100%;object-fit:contain}
       .appcard h3{margin:0 0 4px}
+      .appcard .appphoto{position:relative;margin:-16px -16px 12px;border-radius:14px 14px 0 0;overflow:hidden;background:#000}
+      .appcard .appphoto img{width:100%;height:170px;object-fit:cover;display:block}
+      .appcard .platbadge{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.72);color:#fff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700}
+      .appcard .platbadge svg{width:16px;height:16px;display:block}
       .checkrow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
       .checkrow label{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer}
       textarea{width:100%;min-height:110px;padding:10px 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--card-bg);color:var(--ink);font:inherit;font-size:15px}
@@ -2065,6 +2069,17 @@
         }
 
         // ---------- Aplicativos (logo separada por app) ----------
+        var APP_PHOTOS = { "ntv-futebol": "fotos/ntv-futebol.png", "ibo": "fotos/ibo.png", "smart-player": "fotos/smart-player.png", "vu-player-pro": "fotos/vu-player-pro.png", "xciptv": "fotos/xciptv.png", "nova-play": "fotos/nova-play.png", "kids-player": "fotos/kids-player.png", "norte-player": "fotos/norte-player.png", "norte-player-pc": "fotos/norte-player-pc.png" };
+        function appPhotoHtml(a, displayName) {
+          var slug = a.model_slug || a.slug;
+          var foto = APP_PHOTOS[slug];
+          var windows = slug === "norte-player-pc";
+          var badge = windows
+            ? '<span class="platbadge"><svg viewBox="0 0 24 24" fill="#00adef"><path d="M3 5.5 10.5 4.4v7.1H3zM12 4.2 21 3v8.5h-9zM3 13h7.5v7.1L3 19zM12 13h9v8.5l-9-1.2z"/></svg>Windows</span>'
+            : '<span class="platbadge"><svg viewBox="0 0 24 24" fill="#3ddc84"><path d="M7.2 4.5 8.6 2.6a.4.4 0 0 1 .6.5L7.9 4.9A7.5 7.5 0 0 1 12 4c1.5 0 2.9.3 4.1.9l-1.3-1.8a.4.4 0 0 1 .6-.5l1.4 1.9A7.4 7.4 0 0 1 19 10H5a7.4 7.4 0 0 1 2.2-5.5zM9 8a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm6 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM5 11h14v7a2 2 0 0 1-2 2h-1v2a1.5 1.5 0 0 1-3 0v-2h-2v2a1.5 1.5 0 0 1-3 0v-2H7a2 2 0 0 1-2-2z"/></svg>Android</span>';
+          if (!foto) return '<div class="appphoto" style="height:170px;display:flex;align-items:center;justify-content:center;color:var(--gold);font-weight:800;font-size:34px;background:var(--navy-deep)">' + esc(appInitials(displayName)) + badge + '</div>';
+          return '<div class="appphoto"><img src="' + foto + '" alt="Tela inicial do ' + esc(displayName) + '" loading="lazy" />' + badge + '</div>';
+        }
         function appInitials(name) {
           return (name || "?").split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join("");
         }
@@ -2098,7 +2113,7 @@
               (dl.code ? '<button type="button" class="btn ghost sm" data-copy-value="' + esc(dl.code) + '" data-copy-label="Código Downloader">Copiar Downloader</button>' : "") +
               (dl.url ? '<button type="button" class="btn ghost sm" data-copy-value="' + esc(dl.url) + '" data-copy-label="Link de download">Copiar link</button>' +
                         '<a class="btn ghost sm" href="' + esc(dl.url) + '" target="_blank" rel="noopener">Baixar direto</a>' : "");
-            return '<div class="appcard"><div class="applogo" style="border:2px solid ' + esc(a.color || "#d4a017") + '">' + logo + '</div>' +
+            return '<div class="appcard">' + appPhotoHtml(a, displayName) + '<div class="applogo" style="border:2px solid ' + esc(a.color || "#d4a017") + '">' + logo + '</div>' +
               '<h3>' + esc(displayName) + '</h3>' +
               '<div class="meta" style="color:var(--ink-2);font-size:13.5px;">Código: <span class="mono">' + esc(a.slug) + '</span></div>' +
               dlHtml +

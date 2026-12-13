@@ -702,6 +702,12 @@
 
         <!-- ===== ADMIN: REVENDEDORES ===== -->
         <div id="paneAdmin" class="hidden">
+          <nav class="subtabs" id="adminTabs" aria-label="Seções de revendedores">
+            <button type="button" data-admin-tab="criar" aria-selected="false">➕ Criar revendedor<small>Novo cadastro</small></button>
+            <button type="button" data-admin-tab="criados" aria-selected="true">🤝 Revendedores criados<span class="tab-badge hidden" id="badgeAdminCriados"></span><small>Lista e créditos</small></button>
+            <button type="button" data-admin-tab="apps" aria-selected="false">📱 Aplicativos vendidos<small>Cadastrar e WhatsApp</small></button>
+          </nav>
+          <div id="adminTabCriar" class="hidden">
           <div class="card hidden" id="ownRowCard">
             <h2>Você ainda não tem a sua linha de revendedor</h2>
             <p class="sub">Você também vende IPTV direto: crie a sua própria linha de revendedor para ter o seu painel de marca e clientes aqui.</p>
@@ -711,7 +717,7 @@
 
 
           <div class="card" id="cardRevCadastro">
-            <h2>Cadastrar revenda</h2>
+            <h2>Criar revendedor</h2>
             <p class="sub">A pessoa primeiro cria a conta aqui no painel (botão “Criar conta” na tela de entrada). Depois você cadastra/aprova a revenda aqui pelo e-mail dela, já com créditos e aplicativos liberados. Se o e-mail já for de um revendedor, os dados são atualizados.</p>
             <form id="formRevCadastro" novalidate>
               <div class="grid2">
@@ -726,12 +732,14 @@
               <label class="f"><span>Aplicativos liberados</span></label>
               <div class="checkrow" id="rAppsChecks"></div>
               <div class="msg" id="revCadMsg" role="status"></div>
-              <div class="btnrow"><button class="btn gold" type="submit" id="btnRevCadastro">Cadastrar revenda</button></div>
+              <div class="btnrow"><button class="btn gold" type="submit" id="btnRevCadastro">Criar revendedor</button></div>
             </form>
           </div>
+          </div><!-- /adminTabCriar -->
+          <div id="adminTabApps" class="hidden">
           <div class="card" id="cardAppVendido">
             <h2>Cadastrar aplicativo vendido</h2>
-            <p class="sub">Cada venda é um <b>aplicativo próprio</b> no painel (só aplicativo que usa o painel — universal não entra) e o mesmo revendedor pode ter <b>vários aplicativos</b> (ex.: três). Primeiro cadastre o revendedor acima; depois cadastre aqui o(s) aplicativo(s) vendido(s) para ele: cole o <b>código de identificação</b> que veio do site na especificação (ou deixe vazio que o painel gera pelo nome), já libera o aplicativo para esse revendedor e esse código vai gravado dentro do app montado — é por ele que o painel reconhece o aplicativo, a logo e as DNS.</p>
+            <p class="sub">Cada venda é um <b>aplicativo próprio</b> no painel (só aplicativo que usa o painel — universal não entra) e o mesmo revendedor pode ter <b>vários aplicativos</b> (ex.: três). Primeiro crie o revendedor na aba “Criar revendedor”; depois cadastre aqui o(s) aplicativo(s) vendido(s) para ele: cole o <b>código de identificação</b> que veio do site na especificação (ou deixe vazio que o painel gera pelo nome), já libera o aplicativo para esse revendedor e esse código vai gravado dentro do app montado — é por ele que o painel reconhece o aplicativo, a logo e as DNS.</p>
             <form id="formAppVendido" novalidate>
               <div class="grid2">
                 <label class="f"><span>Nome do aplicativo vendido</span><input type="text" id="sAppName" maxlength="40" autocomplete="off" placeholder="Ex.: IBO do João" /></label>
@@ -753,12 +761,15 @@
             <div class="msg" id="adminWhatsappMsg" role="status"></div>
             <div id="adminWhatsappList"><div class="loading">Carregando aplicativos…</div></div>
           </div>
-          <div class="card">
-            <div class="sec-head"><h2>Revendedores de IPTV</h2><span class="count" id="resellersCount"></span></div>
+          </div><!-- /adminTabApps -->
+          <div id="adminTabCriados">
+          <div class="card" id="cardRevCriados">
+            <div class="sec-head"><h2>Revendedores já criados</h2><span class="count" id="resellersCount"></span></div>
             <p class="sub">Aqui aparecem só as contagens de clientes e de MACs de cada revendedor — as listas de clientes e de MACs são privadas e não aparecem neste painel. Bloquear um revendedor corta o acesso dos clientes dele no app. Excluir um revendedor apaga TUDO dele: clientes, MACs, DNS, aplicativos e o cadastro de revendedor — sem volta (a conta de login continua existindo, mas sem acesso a nada).</p>
             <div class="msg" id="adminMsg" role="status"></div>
             <div id="resellersList"><div class="loading">Carregando revendedores…</div></div>
           </div>
+          </div><!-- /adminTabCriados -->
         </div>
         </div></div>
       </section>
@@ -1020,6 +1031,23 @@
       }
       document.querySelectorAll("#pedidosTabs button[data-pedido-tab]").forEach(function (b) {
         b.addEventListener("click", function () { setPedidosTab(b.getAttribute("data-pedido-tab")); });
+      });
+
+      // ---------- abas internas de Revendedores: Criar | Criados | Apps ----------
+      // Criar revendedor fica em área própria, separado da lista dos
+      // revendedores já criados (ordem do dono, 13/12).
+      function setAdminTab(which) {
+        document.querySelectorAll("#adminTabs button[data-admin-tab]").forEach(function (b) {
+          b.setAttribute("aria-selected", b.getAttribute("data-admin-tab") === which ? "true" : "false");
+        });
+        hide($("adminTabCriar")); hide($("adminTabCriados")); hide($("adminTabApps"));
+        if (which === "criar") show($("adminTabCriar"));
+        else if (which === "apps") show($("adminTabApps"));
+        else show($("adminTabCriados"));
+      }
+      window.setAdminTab = setAdminTab;
+      document.querySelectorAll("#adminTabs button[data-admin-tab]").forEach(function (b) {
+        b.addEventListener("click", function () { setAdminTab(b.getAttribute("data-admin-tab")); });
       });
 
       // ---------- sessão / roteamento ----------
@@ -1765,6 +1793,8 @@
         $("resellersCount").textContent = state.resellers.length ? "(" + state.resellers.length + ")" : "";
         var br = $("badgeResellers");
         if (br) { br.textContent = state.resellers.length || ""; br.classList.toggle("hidden", !state.resellers.length); }
+        var bc = $("badgeAdminCriados");
+        if (bc) { bc.textContent = state.resellers.length || ""; bc.classList.toggle("hidden", !state.resellers.length); }
         if (!state.resellers.length) {
           $("resellersList").innerHTML = '<div class="empty">Nenhum revendedor de IPTV ainda. Aprove o primeiro pedido na aba Pedidos.</div>';
           return;
@@ -1886,7 +1916,7 @@
           { slug: "color-play", name: "Color Play", color: "#ec4899", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "4331254", download_url: "https://is.gd/okRPgk" },
           { slug: "nova-play", name: "Nova Play", color: "#ff7a45", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "1126373", download_url: "https://is.gd/pQhRMW" },
           { slug: "kids-player", name: "Kids Player", color: "#f59e0b", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "9070017", download_url: "https://is.gd/5O1SWe" },
-          { slug: "norte-player", name: "Norte Player", color: "#0a1c56", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "", download_url: "https://is.gd/dnVJVP" },
+          { slug: "norte-player", name: "Norte Player", color: "#0a1c56", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "", download_url: "https://is.gd/BLcggu" },
           { slug: "norte-player-pc", name: "Norte Player PC", color: "#0a1c56", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "", download_url: "https://is.gd/SiWApL" }
         ];
         function modelLabel(a) { return a.slug === "norte-tv" ? "Norte TV" : a.name; }
@@ -2549,7 +2579,7 @@
           var appsLib = Array.prototype.map.call($("rAppsChecks").querySelectorAll("input:checked"), function (c) { return c.value; });
           if (!email) { setMsg("revCadMsg", "Digite o e-mail da conta da pessoa."); return; }
           var btn = $("btnRevCadastro"); btn.disabled = true; btn.textContent = "Salvando…";
-          var finish = function (msg, ok) { btn.disabled = false; btn.textContent = "Cadastrar revenda"; setMsg("revCadMsg", msg, ok ? "ok" : "err"); if (ok) { loadAdmin(); loadPedidos(); toast("Revenda salva"); } };
+          var finish = function (msg, ok) { btn.disabled = false; btn.textContent = "Criar revendedor"; setMsg("revCadMsg", msg, ok ? "ok" : "err"); if (ok) { loadAdmin(); loadPedidos(); toast("Revendedor salvo — veja na lista"); if (window.setAdminTab) window.setAdminTab("criados"); } };
           var extra = { creditos: creditos, plano: plano, apps_liberados: appsLib };
           var existing = (state.resellers || []).filter(function (r) { return (r.email || "").toLowerCase() === email; })[0];
           if (existing) {

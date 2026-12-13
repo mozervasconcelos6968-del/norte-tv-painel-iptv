@@ -721,11 +721,11 @@
           </div>
           <div class="card" id="cardAppVendido">
             <h2>Cadastrar aplicativo vendido</h2>
-            <p class="sub">Cada venda é um <b>aplicativo próprio</b> no painel (só aplicativo que usa o painel — universal não entra). Primeiro cadastre o revendedor acima; depois cadastre aqui o aplicativo vendido para ele: cole o <b>código de identificação</b> que veio do site na especificação (ou deixe vazio que o painel gera pelo nome), já libera o aplicativo para esse revendedor e esse código vai gravado dentro do app montado — é por ele que o painel reconhece o aplicativo, a logo e as DNS.</p>
+            <p class="sub">Cada venda é um <b>aplicativo próprio</b> no painel (só aplicativo que usa o painel — universal não entra) e o mesmo revendedor pode ter <b>vários aplicativos</b> (ex.: três). Primeiro cadastre o revendedor acima; depois cadastre aqui o(s) aplicativo(s) vendido(s) para ele: cole o <b>código de identificação</b> que veio do site na especificação (ou deixe vazio que o painel gera pelo nome), já libera o aplicativo para esse revendedor e esse código vai gravado dentro do app montado — é por ele que o painel reconhece o aplicativo, a logo e as DNS.</p>
             <form id="formAppVendido" novalidate>
               <div class="grid2">
                 <label class="f"><span>Nome do aplicativo vendido</span><input type="text" id="sAppName" maxlength="40" autocomplete="off" placeholder="Ex.: IBO do João" /></label>
-                <label class="f"><span>Modelo base</span><select id="sAppModel"></select></label>
+                <div class="f"><span>Modelo base — pode marcar mais de um</span><div class="checkrow" id="sAppModels"></div><small class="sub">Se o cliente quiser, por exemplo, três aplicativos, marque os três modelos: o painel cadastra um aplicativo de cada, todos para o mesmo revendedor, cada um com código, logo, DNS e WhatsApp próprios.</small></div>
                 <label class="f"><span>Revendedor dono</span><select id="sAppOwner"></select></label>
                 <label class="f"><span>Código do aplicativo (veio do site)</span><input type="text" id="sAppCode" maxlength="60" autocomplete="off" placeholder="Ex.: ibo-joao-4821 (opcional)" /><small class="sub">Cole o código que veio na especificação do site/WhatsApp. Se deixar vazio, o painel gera o código pelo nome.</small></label>
                 <label class="f"><span>Código Downloader</span><input type="text" id="sAppDownloader" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="Ex.: 3200612 (opcional)" /></label>
@@ -1754,7 +1754,7 @@
             '<div class="meta">' + esc(r.email || "") + (r.whatsapp ? " · WhatsApp " + esc(r.whatsapp) : "") + '</div>' +
             '<div class="meta">Marca: ' + esc((!r.app_name || /^norte tv$/i.test(r.app_name)) ? "NORTE CODERS" : r.app_name) + '</div>' +
             '<div class="meta">Plano: <b>' + (r.plano === "vitalicio" ? "Vitalício ♾" : "Mensal") + '</b></div>' +
-            '<div class="meta">Créditos: <b>' + (r.creditos == null ? "— (migração v5 pendente)" : esc(r.creditos)) + '</b>' + ((r.apps_liberados && r.apps_liberados.filter(function (v) { return String(v).trim().toLowerCase() !== "cinemax-tv" && String(v).trim().toLowerCase() !== "cinemax tv"; }).length) ? ' · Apps liberados: ' + esc(r.apps_liberados.filter(function (v) { return String(v).trim().toLowerCase() !== "cinemax-tv" && String(v).trim().toLowerCase() !== "cinemax tv"; }).map(function (v) { var m = { "norte-tv": "Norte Coders", "ntv-futebol": "NTv Futebol", "ibo": "IBO", "smart-player": "Smart Player", "vu-player-pro": "VU Player Pro", "xciptv": "XCIPTV", "color-play": "Color Play", "nova-play": "Nova Play", "kids-player": "Kids Player", "norte-player": "Norte Player" }; return m[String(v).trim().toLowerCase()] || v; }).join(", ")) : ' · Apps liberados: nenhum') + '</div>' +
+            '<div class="meta">Créditos: <b>' + (r.creditos == null ? "— (migração v5 pendente)" : esc(r.creditos)) + '</b>' + ((r.apps_liberados && r.apps_liberados.filter(function (v) { return String(v).trim().toLowerCase() !== "cinemax-tv" && String(v).trim().toLowerCase() !== "cinemax tv"; }).length) ? ' · Apps liberados: ' + esc(r.apps_liberados.filter(function (v) { return String(v).trim().toLowerCase() !== "cinemax-tv" && String(v).trim().toLowerCase() !== "cinemax tv"; }).map(function (v) { var m = { "norte-tv": "Norte Coders", "ntv-futebol": "NTv Futebol", "ibo": "IBO", "smart-player": "Smart Player", "vu-player-pro": "VU Player Pro", "xciptv": "XCIPTV", "color-play": "Color Play", "nova-play": "Nova Play", "kids-player": "Kids Player", "norte-player": "Norte Player", "norte-player-pc": "Norte Player PC" }; return m[String(v).trim().toLowerCase()] || v; }).join(", ")) : ' · Apps liberados: nenhum') + '</div>' +
             '<div class="meta">' + counts + '</div></div>' +
             '<span class="chip ' + (r.blocked ? "off" : "on") + '">' + (r.blocked ? "Bloqueado" : "Ativo") + '</span></div>' +
             '<div class="acts">' +
@@ -1853,13 +1853,15 @@
           { slug: "ntv-futebol", name: "NTv Futebol", color: "#22c55e", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "5185416", download_url: "https://is.gd/056mwB" },
           { slug: "ibo", name: "IBO", color: "#e50914", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "1310428", download_url: "https://is.gd/YUc7fm" },
           { slug: "smart-player", name: "Smart Player", color: "#2563eb", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "3200612", download_url: "https://is.gd/KQMWtt" },
-          { slug: "vu-player-pro", name: "VU Player Pro", color: "#7c3aed", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "8193556", download_url: "https://is.gd/C8LoCp" },
+          { slug: "vu-player-pro", name: "VU Player Pro", color: "#7c3aed", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "8193556", download_url: "https://is.gd/qGTe5s" },
           { slug: "xciptv", name: "XCIPTV", color: "#1d4ed8", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "5855590", download_url: "https://is.gd/qINP9f" },
-          { slug: "color-play", name: "Color Play", color: "#ec4899", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "4331254", download_url: "https://is.gd/VwYePA" },
+          { slug: "color-play", name: "Color Play", color: "#ec4899", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "4331254", download_url: "https://is.gd/TgkoRT" },
           { slug: "nova-play", name: "Nova Play", color: "#ff7a45", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "1126373", download_url: "https://is.gd/pQhRMW" },
           { slug: "kids-player", name: "Kids Player", color: "#f59e0b", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "9070017", download_url: "https://is.gd/5O1SWe" },
-          { slug: "norte-player", name: "Norte Player", color: "#0a1c56", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "", download_url: "https://is.gd/dnVJVP" }
+          { slug: "norte-player", name: "Norte Player", color: "#0a1c56", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "", download_url: "https://is.gd/dnVJVP" },
+          { slug: "norte-player-pc", name: "Norte Player PC", color: "#0a1c56", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "", download_url: "https://is.gd/SiWApL" }
         ];
+        function modelLabel(a) { return a.slug === "norte-tv" ? "Norte TV" : a.name; }
         // Downloader/link do aplicativo: o que está salvo na linha dele;
         // nos modelos padrão, o já conhecido entra como exibição inicial
         // (a migração v8 grava no banco onde estiver vazio).
@@ -2330,7 +2332,7 @@
           var box = $("rAppsChecks");
           if (!box) return;
           box.innerHTML = DEFAULT_APPS.map(function (a) {
-            return '<label><input type="checkbox" value="' + esc(a.slug) + '" /> ' + esc(a.name) + '</label>';
+            return '<label><input type="checkbox" value="' + esc(a.slug) + '" /> ' + esc(modelLabel(a)) + '</label>';
           }).join("");
         }
         renderRevAppsChecks();
@@ -2345,10 +2347,10 @@
           return s;
         }
         function renderSoldAppForm() {
-          var modelSel = $("sAppModel"), ownerSel = $("sAppOwner");
-          if (modelSel && !modelSel.options.length) {
-            modelSel.innerHTML = DEFAULT_APPS.map(function (a) {
-              return '<option value="' + esc(a.slug) + '">' + esc(a.name) + '</option>';
+          var box = $("sAppModels"), ownerSel = $("sAppOwner");
+          if (box && !box.children.length) {
+            box.innerHTML = DEFAULT_APPS.map(function (a, i) {
+              return '<label><input type="checkbox" value="' + esc(a.slug) + '"' + (i === 0 ? " checked" : "") + ' /> ' + esc(modelLabel(a)) + '</label>';
             }).join("");
           }
           if (ownerSel) {
@@ -2369,16 +2371,18 @@
           setMsg("soldAppMsg", "");
           if (!state.isAdmin) { setMsg("soldAppMsg", "Só o administrador cadastra aplicativo vendido."); return; }
           var name = $("sAppName").value.trim();
-          var modelSlug = $("sAppModel").value;
+          var checked = Array.prototype.slice.call(document.querySelectorAll("#sAppModels input[type=checkbox]:checked")).map(function (c) { return c.value; });
+          var models = DEFAULT_APPS.filter(function (a) { return checked.indexOf(a.slug) !== -1; });
           var ownerId = $("sAppOwner").value;
-          var model = DEFAULT_APPS.filter(function (a) { return a.slug === modelSlug; })[0] || DEFAULT_APPS[0];
           var owner = (state.resellers || []).filter(function (r) { return r.user_id === ownerId; })[0];
           if (!name) { setMsg("soldAppMsg", "Digite o nome do aplicativo vendido (ex.: IBO do João)."); return; }
+          if (!models.length) { setMsg("soldAppMsg", "Marque pelo menos um modelo base (pode marcar vários, ex.: três aplicativos)."); return; }
           if (!owner) { setMsg("soldAppMsg", "Primeiro cadastre o revendedor; depois cadastre o aplicativo vendido para ele."); return; }
           var base = soldAppCodeBase(name);
           if (!base) { setMsg("soldAppMsg", "Use letras ou números no nome para gerar o código."); return; }
           var codeFromSite = soldAppCodeBase($("sAppCode") ? $("sAppCode").value : "");
           if ($("sAppCode") && $("sAppCode").value.trim() && !codeFromSite) { setMsg("soldAppMsg", "O código do site precisa ter letras ou números (ex.: ibo-joao-4821)."); return; }
+          if (models.length > 1 && codeFromSite) { setMsg("soldAppMsg", "Com vários modelos marcados, deixe o código vazio: o painel gera um código próprio para cada aplicativo."); return; }
           var btn = $("btnSoldApp"); btn.disabled = true; btn.textContent = "Cadastrando…";
           var finish = function (msg, ok) {
             btn.disabled = false; btn.textContent = "Cadastrar aplicativo vendido";
@@ -2387,80 +2391,92 @@
               if ($("sAppDownloader")) $("sAppDownloader").value = "";
               if ($("sAppDownloadUrl")) $("sAppDownloadUrl").value = "";
               if ($("sAppWhatsapp")) $("sAppWhatsapp").value = "";
-              loadAdmin(); toast("Aplicativo vendido cadastrado"); }
+              loadAdmin(); toast(models.length > 1 ? models.length + " aplicativos cadastrados" : "Aplicativo vendido cadastrado"); }
           };
-          // Códigos já usados: aplicativos existentes + liberados de todos.
           sb.from("iptv_apps").select("slug,owner_id").then(function (res) {
             var used = {};
             var existingApps = (res && res.data) || [];
             existingApps.forEach(function (a) { used[String(a.slug).toLowerCase()] = true; });
             (state.resellers || []).forEach(function (r) {
               (Array.isArray(r.apps_liberados) ? r.apps_liberados : []).forEach(function (v) {
-                var s = slugForAppValue(v); if (s) used[s] = true;
+                var sl = slugForAppValue(v); if (sl) used[sl] = true;
               });
             });
-            var code;
-            if (codeFromSite) {
-              // Código veio do site: usa exatamente esse (normalizado).
-              var jaDoDono = existingApps.some(function (a) {
-                return String(a.slug).toLowerCase() === codeFromSite && a.owner_id === owner.user_id;
-              });
-              if (jaDoDono) { finish("Esse código (" + codeFromSite + ") já existe para esse revendedor — o aplicativo já está cadastrado para ele. Confira na lista de aplicativos."); return; }
-              if (used[codeFromSite]) { finish("Esse código (" + codeFromSite + ") já está em uso por outro aplicativo/revendedor. Confira o código que veio do site e tente de novo."); return; }
-              code = codeFromSite;
-            } else {
-              code = base; var n = 2;
-              while (used[code]) { code = base + "-" + n; n++; }
+            // Um item por modelo marcado: nome e código próprios para cada.
+            var items = [];
+            for (var i = 0; i < models.length; i++) {
+              var model = models[i], code;
+              if (codeFromSite) {
+                var jaDoDono = existingApps.some(function (a) {
+                  return String(a.slug).toLowerCase() === codeFromSite && a.owner_id === owner.user_id;
+                });
+                if (jaDoDono) { finish("Esse código (" + codeFromSite + ") já existe para esse revendedor — o aplicativo já está cadastrado para ele. Confira na lista de aplicativos."); return; }
+                if (used[codeFromSite]) { finish("Esse código (" + codeFromSite + ") já está em uso por outro aplicativo/revendedor. Confira o código que veio do site e tente de novo."); return; }
+                code = codeFromSite;
+              } else {
+                code = models.length > 1 ? base + "-" + model.slug : base;
+                var n = 2, candidato = code;
+                while (used[candidato]) { candidato = code + "-" + n; n++; }
+                code = candidato;
+              }
+              used[code] = true;
+              items.push({ model: model, code: code,
+                appName: models.length > 1 ? name + " — " + modelLabel(model) : name });
             }
             var liberadosAntes = Array.isArray(owner.apps_liberados) ? owner.apps_liberados.slice() : [];
             var liberados = liberadosAntes.map(slugForAppValue).filter(Boolean);
-            if (liberados.indexOf(code) === -1) liberados.push(code);
-            // 1) Libera o código para o revendedor dono.
+            items.forEach(function (it) { if (liberados.indexOf(it.code) === -1) liberados.push(it.code); });
             sb.from("iptv_resellers").update({ apps_liberados: liberados }).eq("user_id", owner.user_id).then(function (r1) {
               if (r1.error) { finish(friendlyError(r1.error)); return; }
-              // 2) Cria o aplicativo próprio dele no painel.
-              var novoApp = {
-                owner_id: owner.user_id, slug: code, name: name,
-                color: model.color, banner_enabled: model.banner_enabled,
-                dns_ids: [], logo_url: null,
-                whatsapp: (($("sAppWhatsapp") ? $("sAppWhatsapp").value : "").replace(/\D/g, "")) || null,
-                downloader_code: ($("sAppDownloader") ? $("sAppDownloader").value.trim() : "") || null,
-                download_url: ($("sAppDownloadUrl") ? $("sAppDownloadUrl").value.trim() : "") || null,
-                model_slug: model.slug
-              };
-              var avisoDownload = "";
-              var inserirApp = function (payload, jaTentouSemDownload) {
-              sb.from("iptv_apps").insert(payload).select().then(function (r2) {
-                if (r2.error && !jaTentouSemDownload && whatsappColsMissing(r2.error)) {
-                  var semModelo = Object.assign({}, payload);
-                  delete semModelo.model_slug;
-                  avisoDownload = " (WhatsApp do aplicativo: migração v19 pendente no servidor.)";
-                  inserirApp(semModelo, true);
+              var avisos = [], criados = [];
+              var inserirUm = function (idx) {
+                if (idx >= items.length) {
+                  owner.apps_liberados = liberados;
+                  finish(items.length + (items.length > 1 ? " aplicativos cadastrados" : " aplicativo cadastrado") +
+                    " para " + (owner.name || owner.email) + ": " +
+                    criados.map(function (c) { return modelLabel(c.model) + " (código " + c.code + ")"; }).join("; ") +
+                    ". Cada código vai gravado dentro do app montado dele; é por ele que o painel reconhece o aplicativo, a logo e as DNS. O revendedor já pode trocar a logo e cadastrar as DNS de cada um." +
+                    (avisos.length ? " " + avisos.join(" ") : ""), true);
                   return;
                 }
-                if (r2.error && !jaTentouSemDownload && downloadColsMissing(r2.error)) {
-                  // Migração v8 ainda não aplicada: cadastra sem Downloader/link.
-                  var semDownload = Object.assign({}, payload);
-                  delete semDownload.downloader_code; delete semDownload.download_url;
-                  avisoDownload = " (Downloader/link não salvos: migração v8 pendente no servidor — preencha depois editando o aplicativo.)";
-                  inserirApp(semDownload, true);
-                  return;
-                }
-                if (r2.error) {
-                  // Desfaz a liberação para não deixar código órfão.
-                  sb.from("iptv_resellers").update({ apps_liberados: liberadosAntes }).eq("user_id", owner.user_id).then(function () {
-                    finish("Não consegui criar o aplicativo: " + friendlyError(r2.error) +
-                      " Se for erro de permissão, a migração v7 ainda precisa ser aplicada no servidor.");
+                var it = items[idx];
+                var payload = {
+                  owner_id: owner.user_id, slug: it.code, name: it.appName,
+                  color: it.model.color, banner_enabled: it.model.banner_enabled,
+                  dns_ids: [], logo_url: null,
+                  whatsapp: (($("sAppWhatsapp") ? $("sAppWhatsapp").value : "").replace(/\D/g, "")) || null,
+                  downloader_code: models.length === 1 && $("sAppDownloader") ? ($("sAppDownloader").value.trim() || null) : null,
+                  download_url: models.length === 1 && $("sAppDownloadUrl") ? ($("sAppDownloadUrl").value.trim() || null) : null,
+                  model_slug: it.model.slug
+                };
+                var tentar = function (pl, jaTentou) {
+                  sb.from("iptv_apps").insert(pl).select().then(function (r2) {
+                    if (r2.error && !jaTentou && whatsappColsMissing(r2.error)) {
+                      var sem = Object.assign({}, pl); delete sem.model_slug;
+                      if (avisos.indexOf("(WhatsApp/modelo: migração v19 pendente no servidor.)") === -1)
+                        avisos.push("(WhatsApp/modelo: migração v19 pendente no servidor.)");
+                      tentar(sem, true); return;
+                    }
+                    if (r2.error && !jaTentou && downloadColsMissing(r2.error)) {
+                      var sem2 = Object.assign({}, pl); delete sem2.downloader_code; delete sem2.download_url;
+                      if (avisos.indexOf("(Downloader/link não salvos: migração v8 pendente no servidor.)") === -1)
+                        avisos.push("(Downloader/link não salvos: migração v8 pendente no servidor.)");
+                      tentar(sem2, true); return;
+                    }
+                    if (r2.error) {
+                      sb.from("iptv_resellers").update({ apps_liberados: liberadosAntes }).eq("user_id", owner.user_id).then(function () {
+                        finish("Não consegui criar o aplicativo " + modelLabel(it.model) + ": " + friendlyError(r2.error) +
+                          " Se for erro de permissão, a migração v7 ainda precisa ser aplicada no servidor.");
+                      });
+                      return;
+                    }
+                    criados.push(it);
+                    inserirUm(idx + 1);
                   });
-                  return;
-                }
-                owner.apps_liberados = liberados;
-                finish("Aplicativo cadastrado para " + (owner.name || owner.email) +
-                  " (modelo " + model.name + "). Código de identificação: " + code +
-                  " — esse código vai gravado dentro do app montado; é por ele que o painel reconhece o aplicativo, a logo e as DNS. O revendedor já pode trocar a logo e cadastrar as DNS dele." + avisoDownload, true);
-              });
+                };
+                tentar(payload, false);
               };
-              inserirApp(novoApp, false);
+              inserirUm(0);
             });
           });
         });

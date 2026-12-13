@@ -30,13 +30,13 @@ alter table public.iptv_apps
 --    entram só onde estiver vazio.
 -- =====================================================================
 insert into public.iptv_apps (owner_id, slug, name, color, banner_enabled, downloader_code, download_url)
-select r.user_id, 'norte-player', 'Norte Player', '#0a1c56', false, '', 'https://is.gd/f65Jyp'
+select r.user_id, 'norte-player', 'Norte Player', '#0a1c56', false, '', 'https://is.gd/vb6JdX'
 from public.iptv_resellers r
 on conflict (owner_id, slug) do nothing;
 
 update public.iptv_apps
 set downloader_code = coalesce(nullif(trim(downloader_code), ''), ''),
-    download_url = coalesce(nullif(trim(download_url), ''), 'https://is.gd/f65Jyp')
+    download_url = coalesce(nullif(trim(download_url), ''), 'https://is.gd/vb6JdX')
 where slug = 'norte-player';
 
 -- =====================================================================

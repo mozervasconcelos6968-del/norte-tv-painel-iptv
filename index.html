@@ -491,7 +491,7 @@
 
           <div class="card hidden" id="cardApps">
             <div class="sec-head"><h2>Aplicativos</h2><span class="count" id="appsCount"></span></div>
-            <p class="sub">Aqui aparecem só os <b>aplicativos liberados para você</b> pelo administrador (o Norte Player é universal — usuário, senha e DNS no app — e entra aqui só para você colocar o seu WhatsApp que aparece na tela inicial dele). Cada aplicativo tem a <b>logo própria, separada</b>: trocar a logo de um não mexe nos outros. O <b>código de identificação</b> de cada aplicativo vai gravado dentro do app montado: é por esse código que o painel reconhece qual é o aplicativo, qual logo mostrar e quais DNS usar. A logo do aplicativo Norte Coders também vale como marca no app dos seus clientes.</p>
+            <p class="sub">Aqui aparecem só os <b>aplicativos liberados para você</b> pelo administrador (em cada aplicativo você coloca o seu WhatsApp que aparece na tela de login dele, em "Contate o revendedor para obter seu acesso"). Cada aplicativo tem a <b>logo própria, separada</b>: trocar a logo de um não mexe nos outros. O <b>código de identificação</b> de cada aplicativo vai gravado dentro do app montado: é por esse código que o painel reconhece qual é o aplicativo, qual logo mostrar e quais DNS usar. A logo do aplicativo Norte Coders também vale como marca no app dos seus clientes.</p>
             <div class="msg" id="appsWarn" role="status"></div>
             <div class="appsgrid" id="appsGrid"><div class="loading">Carregando aplicativos…</div></div>
             <div class="newbox hidden" id="appEditor">
@@ -516,9 +516,9 @@
                 <label class="f"><span>Link de download (APK)</span><input type="url" id="aDownloadUrl" maxlength="300" autocomplete="off" placeholder="Ex.: https://is.gd/xxxxxx" /></label>
               </div>
               <p class="sub">É esse código Downloader e esse link que aparecem no cartão do aplicativo, para baixar direto.</p>
-              <div id="aWhatsappWrap" class="hidden">
-                <label class="f"><span>Seu WhatsApp neste aplicativo (Norte Player)</span><input type="text" id="aWhatsapp" maxlength="20" inputmode="tel" autocomplete="off" placeholder="Ex.: 93 99111-2222" /></label>
-                <p class="sub">É esse número que aparece na tela inicial do Norte Player dos seus clientes, em "Contate o revendedor para obter seu acesso". Se deixar vazio, aparece só o texto, sem número.</p>
+              <div id="aWhatsappWrap">
+                <label class="f"><span>WhatsApp na tela de login deste aplicativo</span><input type="text" id="aWhatsapp" maxlength="20" inputmode="tel" autocomplete="off" placeholder="Ex.: 93 99111-2222" /></label>
+                <p class="sub">É esse número que aparece na tela de login deste aplicativo, no botão verde "Contate o revendedor para obter seu acesso". Você edita só os aplicativos seus. Se deixar vazio, no aplicativo vendido aparece só o texto, sem número — nunca o número do dono.</p>
               </div>
               <div class="msg" id="appMsg" role="status"></div>
               <div class="btnrow">
@@ -729,11 +729,19 @@
                 <label class="f"><span>Revendedor dono</span><select id="sAppOwner"></select></label>
                 <label class="f"><span>Código do aplicativo (veio do site)</span><input type="text" id="sAppCode" maxlength="60" autocomplete="off" placeholder="Ex.: ibo-joao-4821 (opcional)" /><small class="sub">Cole o código que veio na especificação do site/WhatsApp. Se deixar vazio, o painel gera o código pelo nome.</small></label>
                 <label class="f"><span>Código Downloader</span><input type="text" id="sAppDownloader" maxlength="20" inputmode="numeric" autocomplete="off" placeholder="Ex.: 3200612 (opcional)" /></label>
+                <label class="f"><span>WhatsApp na tela de login (revendedor)</span><input type="text" id="sAppWhatsapp" maxlength="20" inputmode="tel" autocomplete="off" placeholder="Ex.: 93 99111-2222 (opcional)" /><small class="sub">Número que aparece no botão verde "Contate o revendedor para obter seu acesso". O revendedor pode trocar depois nos aplicativos dele. Vazio = só o texto, sem número.</small></label>
                 <label class="f"><span>Link de download (APK)</span><input type="url" id="sAppDownloadUrl" maxlength="300" autocomplete="off" placeholder="Ex.: https://is.gd/xxxxxx (opcional)" /><small class="sub">Downloader e link aparecem no cartão do aplicativo, para baixar direto. Pode preencher depois, editando o aplicativo.</small></label>
               </div>
               <div class="msg" id="soldAppMsg" role="status"></div>
               <div class="btnrow"><button class="btn gold" type="submit" id="btnSoldApp">Cadastrar aplicativo vendido</button></div>
             </form>
+          </div>
+          <div class="card" id="cardAdminWhatsapp">
+            <div class="sec-head"><h2>WhatsApp dos aplicativos (todos)</h2><span class="count" id="adminWhatsappCount"></span></div>
+            <p class="sub">Número que aparece na tela de login de cada aplicativo, no botão verde "Contate o revendedor para obter seu acesso". Como administrador, você edita o seu e o de <b>qualquer</b> aplicativo (modelos e vendidos). O revendedor edita só os aplicativos dele, no painel dele. Salvou aqui, o app mostra o número atualizado ao abrir. Vazio no aplicativo vendido = só o texto, sem número.</p>
+            <label class="f"><span>Buscar aplicativo ou revendedor</span><input type="text" id="adminWhatsappSearch" autocomplete="off" placeholder="Ex.: IBO, norte-tv, nome do revendedor…" /></label>
+            <div class="msg" id="adminWhatsappMsg" role="status"></div>
+            <div id="adminWhatsappList"><div class="loading">Carregando aplicativos…</div></div>
           </div>
           <div class="card">
             <div class="sec-head"><h2>Revendedores de IPTV</h2><span class="count" id="resellersCount"></span></div>
@@ -1715,6 +1723,7 @@
       // =====================================================
       function loadAdmin() {
         if (!state.isAdmin) return;
+        if (window.loadAdminWhatsapp) window.loadAdminWhatsapp();
         sb.from("iptv_resellers").select("*").order("created_at", { ascending: true }).then(function (res) {
           if (res.error) { $("resellersList").innerHTML = '<div class="empty">' + esc(friendlyError(res.error)) + '</div>'; return; }
           state.resellers = res.data || [];
@@ -1849,7 +1858,7 @@
           { slug: "color-play", name: "Color Play", color: "#ec4899", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "4331254", download_url: "https://is.gd/KIHwNB" },
           { slug: "nova-play", name: "Nova Play", color: "#06b6d4", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "1126373", download_url: "https://is.gd/aRi8Z9" },
           { slug: "kids-player", name: "Kids Player", color: "#f59e0b", banner_enabled: true, dns_ids: [], logo_url: null, downloader_code: "9070017", download_url: "https://is.gd/LlwdHQ" },
-          { slug: "norte-player", name: "Norte Player", color: "#0a1c56", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "", download_url: "https://is.gd/f65Jyp" }
+          { slug: "norte-player", name: "Norte Player", color: "#0a1c56", banner_enabled: false, dns_ids: [], logo_url: null, downloader_code: "", download_url: "https://is.gd/vb6JdX" }
         ];
         // Downloader/link do aplicativo: o que está salvo na linha dele;
         // nos modelos padrão, o já conhecido entra como exibição inicial
@@ -2067,11 +2076,9 @@
               '<h3>' + esc(displayName) + '</h3>' +
               '<div class="meta" style="color:var(--ink-2);font-size:13.5px;">Código: <span class="mono">' + esc(a.slug) + '</span></div>' +
               dlHtml +
-              (isNortePlayerApp(a)
-                ? '<div class="meta" style="color:var(--ink-2);font-size:13.5px;">' +
-                  (a.whatsapp ? 'WhatsApp na tela inicial: <span class="mono">' + esc(a.whatsapp) + '</span>'
-                              : 'WhatsApp na tela inicial: não configurado (aparece só o texto, sem número)') + '</div>'
-                : "") +
+              ('<div class="meta" style="color:var(--ink-2);font-size:13.5px;">' +
+                (a.whatsapp ? 'WhatsApp na tela de login: <span class="mono">' + esc(a.whatsapp) + '</span>'
+                            : 'WhatsApp na tela de login: não configurado (no app vendido aparece só o texto, sem número)') + '</div>') +
               '<div class="meta" style="color:var(--ink-2);font-size:13.5px;">Banner ' + (a.banner_enabled ? "ligado" : "desligado") +
               (dnsNames.length ? ' · DNS: ' + esc(dnsNames.join(", ")) : "") + '</div>' +
               '<div class="btnrow" style="justify-content:center;flex-wrap:wrap;"><button type="button" class="btn ghost sm" data-copy-code="' + esc(a.slug) + '">Copiar código</button>' +
@@ -2154,7 +2161,7 @@
           var dlEdit = appDownload(a);
           if ($("aDownloader")) $("aDownloader").value = dlEdit.code;
           if ($("aDownloadUrl")) $("aDownloadUrl").value = dlEdit.url;
-          if ($("aWhatsappWrap")) $("aWhatsappWrap").classList.toggle("hidden", !isNortePlayerApp(a));
+          if ($("aWhatsappWrap")) $("aWhatsappWrap").classList.remove("hidden");
           if ($("aWhatsapp")) $("aWhatsapp").value = a.whatsapp || "";
           if (pendingLogoUrl) { $("aLogoImg").src = pendingLogoUrl; show($("aLogoPrev")); } else hide($("aLogoPrev"));
           var checks = $("aDnsChecks");
@@ -2198,13 +2205,13 @@
           if (editingApp.slug === "norte-tv" && /^norte coders$/i.test(name) && /^norte tv$/i.test(editingApp.name || "")) name = editingApp.name;
           var dnsIds = Array.prototype.map.call($("aDnsChecks").querySelectorAll("input:checked"), function (c) { return c.value; });
           var whatsDigits = ($("aWhatsapp") ? $("aWhatsapp").value : "").replace(/\D/g, "");
-          if (isNortePlayerApp(editingApp) && whatsDigits && whatsDigits.length !== 10 && whatsDigits.length !== 11 && whatsDigits.length !== 12 && whatsDigits.length !== 13) {
+          if (whatsDigits && whatsDigits.length !== 10 && whatsDigits.length !== 11 && whatsDigits.length !== 12 && whatsDigits.length !== 13) {
             setMsg("appMsg", "WhatsApp inválido: digite DDD + número (ex.: 93 99111-2222) ou deixe vazio."); return;
           }
           var data = { name: name, color: $("aColor").value, banner_enabled: $("aBanner").value === "1", dns_ids: dnsIds, logo_url: pendingLogoUrl,
             downloader_code: ($("aDownloader") ? $("aDownloader").value.trim() : "") || null,
             download_url: ($("aDownloadUrl") ? $("aDownloadUrl").value.trim() : "") || null,
-            whatsapp: isNortePlayerApp(editingApp) ? (whatsDigits || null) : (editingApp.whatsapp || null) };
+            whatsapp: whatsDigits || null };
           Object.keys(data).forEach(function (k) { editingApp[k] = data[k]; });
           var done = function (msg) {
             hide($("appEditor")); renderApps(); toast(msg);
@@ -2222,7 +2229,7 @@
                 delete semWhats.whatsapp;
                 sb.from("iptv_apps").update(semWhats).eq("id", editingApp.id).then(function (r2) {
                   if (r2.error) { setMsg("appMsg", friendlyError(r2.error)); return; }
-                  done("Aplicativo salvo (WhatsApp: migração v18 pendente no servidor)");
+                  done("Aplicativo salvo (WhatsApp: migração v19 pendente no servidor)");
                 });
                 return;
               }
@@ -2244,6 +2251,79 @@
             done("Aplicativo salvo neste aparelho (migração v5 pendente)");
           }
         });
+
+        // ---------- WhatsApp de TODOS os aplicativos (admin) ----------
+        // O admin edita o número de qualquer aplicativo; o revendedor
+        // edita só os dele (editor acima + RLS no servidor). A lista
+        // vem de iptv_apps (o RLS libera tudo para o admin, migração v7).
+        var adminWhatsappApps = [];
+        function adminWhatsappOwner(a) {
+          var r = (state.resellers || []).filter(function (x) { return x.user_id === a.owner_id; })[0];
+          if (state.user && a.owner_id === state.user.id) return "Você (dono)";
+          return r ? (r.name || r.email || a.owner_id) : a.owner_id;
+        }
+        function renderAdminWhatsapp() {
+          var box = $("adminWhatsappList");
+          if (!box) return;
+          var q = ($("adminWhatsappSearch") ? $("adminWhatsappSearch").value : "").trim().toLowerCase();
+          var list = adminWhatsappApps.filter(function (a) {
+            if (!q) return true;
+            return ((a.name || "") + " " + (a.slug || "") + " " + (a.model_slug || "") + " " + adminWhatsappOwner(a)).toLowerCase().indexOf(q) !== -1;
+          });
+          if ($("adminWhatsappCount")) $("adminWhatsappCount").textContent = adminWhatsappApps.length ? "(" + adminWhatsappApps.length + ")" : "";
+          if (!list.length) { box.innerHTML = '<div class="empty">Nenhum aplicativo encontrado.</div>'; return; }
+          box.innerHTML = list.map(function (a) {
+            return '<div class="item"><div class="top"><div>' +
+              '<div class="name">' + esc(a.name || a.slug) + '</div>' +
+              '<div class="meta">Código: <span class="mono">' + esc(a.slug) + '</span>' +
+              (a.model_slug ? ' · modelo ' + esc(a.model_slug) : "") +
+              ' · dono: ' + esc(adminWhatsappOwner(a)) + '</div></div></div>' +
+              '<div class="btnrow" style="align-items:center;">' +
+              '<input type="text" inputmode="tel" autocomplete="off" maxlength="20" placeholder="Ex.: 93 99111-2222" ' +
+              'value="' + esc(a.whatsapp || "") + '" data-admin-whats="' + esc(a.id) + '" style="flex:1;min-width:180px;" />' +
+              '<button type="button" class="btn gold sm" data-admin-whats-save="' + esc(a.id) + '">Salvar número</button>' +
+              '</div></div>';
+          }).join("");
+          box.querySelectorAll("button[data-admin-whats-save]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var id = b.getAttribute("data-admin-whats-save");
+              var input = box.querySelector('input[data-admin-whats="' + id + '"]');
+              var digits = (input ? input.value : "").replace(/\D/g, "");
+              if (digits && digits.length !== 10 && digits.length !== 11 && digits.length !== 12 && digits.length !== 13) {
+                setMsg("adminWhatsappMsg", "WhatsApp inválido: digite DDD + número (ex.: 93 99111-2222) ou deixe vazio."); return;
+              }
+              b.disabled = true; b.textContent = "Salvando…";
+              sb.from("iptv_apps").update({ whatsapp: digits || null }).eq("id", id).then(function (res) {
+                b.disabled = false; b.textContent = "Salvar número";
+                if (res.error) {
+                  setMsg("adminWhatsappMsg", whatsappColsMissing(res.error)
+                    ? "Ainda não salvou: a migração v19 do WhatsApp precisa ser aplicada no servidor (Supabase)."
+                    : friendlyError(res.error));
+                  return;
+                }
+                adminWhatsappApps.forEach(function (a) { if (String(a.id) === String(id)) a.whatsapp = digits || null; });
+                apps.forEach(function (a) { if (String(a.id) === String(id)) a.whatsapp = digits || null; });
+                setMsg("adminWhatsappMsg", "Número salvo. O aplicativo mostra o número atualizado ao abrir.", "ok");
+                toast("WhatsApp do aplicativo salvo");
+                renderApps();
+              });
+            });
+          });
+        }
+        window.loadAdminWhatsapp = function () {
+          if (!state.isAdmin || !$("adminWhatsappList")) return;
+          sb.from("iptv_apps").select("*").order("slug", { ascending: true }).then(function (res) {
+            if (res.error) {
+              $("adminWhatsappList").innerHTML = '<div class="empty">' + esc(whatsappColsMissing(res.error)
+                ? "A migração v19 do WhatsApp ainda precisa ser aplicada no servidor (Supabase)."
+                : friendlyError(res.error)) + '</div>';
+              return;
+            }
+            adminWhatsappApps = (res.data || []).filter(function (a) { return a.slug !== "cinemax-tv"; });
+            renderAdminWhatsapp();
+          });
+        };
+        if ($("adminWhatsappSearch")) $("adminWhatsappSearch").addEventListener("input", renderAdminWhatsapp);
 
         // ---------- Cadastro de revenda (admin) ----------
         function renderRevAppsChecks() {
@@ -2306,6 +2386,7 @@
             if (ok) { $("sAppName").value = ""; if ($("sAppCode")) $("sAppCode").value = "";
               if ($("sAppDownloader")) $("sAppDownloader").value = "";
               if ($("sAppDownloadUrl")) $("sAppDownloadUrl").value = "";
+              if ($("sAppWhatsapp")) $("sAppWhatsapp").value = "";
               loadAdmin(); toast("Aplicativo vendido cadastrado"); }
           };
           // Códigos já usados: aplicativos existentes + liberados de todos.
@@ -2342,6 +2423,7 @@
                 owner_id: owner.user_id, slug: code, name: name,
                 color: model.color, banner_enabled: model.banner_enabled,
                 dns_ids: [], logo_url: null,
+                whatsapp: (($("sAppWhatsapp") ? $("sAppWhatsapp").value : "").replace(/\D/g, "")) || null,
                 downloader_code: ($("sAppDownloader") ? $("sAppDownloader").value.trim() : "") || null,
                 download_url: ($("sAppDownloadUrl") ? $("sAppDownloadUrl").value.trim() : "") || null,
                 model_slug: model.slug
@@ -2352,7 +2434,7 @@
                 if (r2.error && !jaTentouSemDownload && whatsappColsMissing(r2.error)) {
                   var semModelo = Object.assign({}, payload);
                   delete semModelo.model_slug;
-                  avisoDownload = " (WhatsApp do Norte Player: migração v18 pendente no servidor.)";
+                  avisoDownload = " (WhatsApp do aplicativo: migração v19 pendente no servidor.)";
                   inserirApp(semModelo, true);
                   return;
                 }
